@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New hire ramp prototype</title>
+<meta name="claude:search" content="A clickable prototype of a new hire ramp app for supervisors. My Associates shows tiles for check-ins due and overdue, filters, and a one-line table of week, attendance, performance, goal, trend, in the DC and check-in status. Selecting an associate opens an Associate 360 page with a snapshot, a 13-week performance chart, the check-in journey, the most recent check-in insights and attendance summary; check-ins are a full-page form. Also a probation or onboarding tracker mock-up.">
+<style>
+
+:root {
+  /* Layout: all sites first, then one site's people, then one person's page with probation tracker, ramp chart and progress reviews.
+     Tokens follow the operations home mock-up. Single light theme by choice, like that mock-up. */
+  color-scheme: light;
+  --red: #c4122f; --red-deep: #8f0a20; --red-ink: #fff;
+  --paper: #f5f3f1; --surface: #fff; --sunken: #f1eeeb; --line: #e2ddd8; --line-strong: #c3bbb3;
+  --ink: #1c1a1d; --muted: #6a6368;
+  --series: #2a4bb0; --goal: #5b6470;
+  --ok: #17713c; --ok-bg: #dcf4e4;
+  --warn: #8a5a00; --warn-bg: #fbecc8;
+  --risk: #a01d2c; --risk-bg: #fbe0e3;
+  --calm: #4a4f5a; --calm-bg: #e9e9ee;
+  --shadow: 0 14px 34px rgba(60, 12, 20, .14);
+  --ease: cubic-bezier(.2, .75, .2, 1);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font: 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--ink); }
+body { margin: 0; background: var(--paper); }
+h1, h2, h3, p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+@media (max-width: 760px) { .wrap { padding: 16px; } }
+
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.top h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; text-wrap: balance; }
+.top p { color: var(--muted); }
+.sample { font-size: .85rem; font-weight: 600; background: var(--warn-bg); color: var(--warn); padding: 3px 10px; border-radius: 6px; }
+
+.btn { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--red); border-color: var(--red); color: var(--red-ink); }
+.btn.primary:hover { background: var(--red-deep); border-color: var(--red-deep); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
+.tile b { font-size: 1.9rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: .92rem; }
+
+.toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 99px; padding: 5px 14px; font-weight: 600; font-size: .92rem; cursor: pointer; display: inline-flex; gap: 8px; align-items: baseline; }
+.tabs button i { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+.tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tabs button[aria-pressed="true"] i { color: #d8d4d0; }
+.search { height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); width: 260px; max-width: 100%; }
+.search:focus { border-color: var(--red); outline: 2px solid color-mix(in srgb, var(--red) 25%, transparent); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.panel.pad { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.panel h2 { font-size: 1.15rem; font-weight: 650; }
+.panel .sub { color: var(--muted); font-size: .92rem; }
+.scroll-x { overflow-x: auto; }
+
+table.grid { border-collapse: collapse; width: 100%; min-width: 620px; }
+table.grid th { text-align: left; font-size: .85rem; font-weight: 600; color: var(--muted); padding: 12px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.grid td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.grid tbody tr { cursor: pointer; }
+table.grid tbody tr:hover { background: var(--paper); }
+table.grid tbody tr:last-child td { border-bottom: 0; }
+.who b { display: block; font-weight: 650; }
+.who span, .dim { color: var(--muted); font-size: .9rem; }
+.num { font-variant-numeric: tabular-nums; }
+.daybar { width: 130px; height: 6px; border-radius: 99px; background: var(--sunken); overflow: hidden; margin-top: 5px; }
+.daybar i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
+.gap { font-variant-numeric: tabular-nums; font-size: .88rem; font-weight: 600; margin-left: 6px; }
+.gap.neg { color: var(--risk); } .gap.pos { color: var(--ok); }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; font-size: .85rem; font-weight: 600; white-space: nowrap; background: var(--tone-bg); color: var(--tone); }
+.badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tone-ok { --tone: var(--ok); --tone-bg: var(--ok-bg); }
+.tone-warn { --tone: var(--warn); --tone-bg: var(--warn-bg); }
+.tone-risk { --tone: var(--risk); --tone-bg: var(--risk-bg); }
+.tone-calm { --tone: var(--calm); --tone-bg: var(--calm-bg); }
+.empty { padding: 32px; text-align: center; color: var(--muted); }
+.empty b { display: block; color: var(--ink); }
+
+/* person page */
+.head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.avatar { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--red) 10%, var(--surface)); color: var(--red); font-weight: 700; font-size: 1.1rem; flex: none; }
+.head h1 { font-size: 1.7rem; font-weight: 700; line-height: 1.15; }
+.head .meta { color: var(--muted); }
+.head .grow { flex: 1; min-width: 200px; }
+.cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+@media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.track { position: relative; height: 10px; border-radius: 99px; background: var(--sunken); margin: 30px 8px 34px; }
+.track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--ink); }
+.track .mark { position: absolute; top: -5px; width: 2px; height: 20px; background: var(--line-strong); }
+.track .mark span { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .82rem; color: var(--muted); }
+.track .mark.done { background: var(--ink); }
+.track .mark.done span { color: var(--ink); font-weight: 650; }
+.track .mark.late { background: var(--risk); }
+.track .mark.late span { color: var(--risk); font-weight: 650; }
+.track .now { position: absolute; top: -28px; transform: translateX(-50%); font-size: .82rem; font-weight: 650; white-space: nowrap; }
+.track .now::after { content: ''; position: absolute; left: 50%; top: 20px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--red); border: 2px solid var(--surface); }
+
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart text { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart text.lbl { fill: var(--ink); font-weight: 600; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; border-radius: 8px; padding: 7px 10px; font-size: .85rem; line-height: 1.4; white-space: nowrap; transform: translate(-50%, -100%); font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: .88rem; color: var(--ink); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 22px; height: 0; border-top: 2px solid var(--series); }
+.legend i.goal { border-top: 2px dashed var(--goal); }
+details summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+table.weeks { border-collapse: collapse; margin-top: 10px; font-size: .92rem; }
+table.weeks th, table.weeks td { text-align: right; padding: 5px 18px 5px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+table.weeks th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+table.weeks th:first-child, table.weeks td:first-child { text-align: left; }
+
+.checkins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.checkins li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.checkins li:last-child { border-bottom: 0; }
+.checkins .wk { font-weight: 650; }
+.checkins .line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.checkins .note { grid-column: 2; color: var(--ink); overflow-wrap: anywhere; }
+.checkins .later { color: var(--muted); }
+
+dialog { border: 0; border-radius: 16px; padding: 0; width: min(480px, calc(100vw - 32px)); box-shadow: var(--shadow); color: var(--ink); background: var(--surface); }
+/* Light-only app: stay light even when the viewer is in dark mode (dialogs used the dark system colour before). */
+:root, :root[data-theme] { color-scheme: light; }
+dialog::backdrop { background: rgba(28, 26, 29, .45); }
+dialog form { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+dialog h2 { font-size: 1.25rem; font-weight: 700; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label, .field legend { font-size: .88rem; font-weight: 600; color: var(--muted); padding: 0; }
+fieldset.field { border: 0; margin: 0; padding: 0; }
+.field input[type="date"], .field textarea { border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; background: var(--surface); width: 100%; }
+.field textarea { min-height: 96px; resize: vertical; }
+.choices { display: flex; gap: 8px; flex-wrap: wrap; }
+.choices label { border: 1px solid var(--line-strong); border-radius: 10px; padding: 7px 12px; cursor: pointer; font-weight: 600; color: var(--ink); font-size: .95rem; display: inline-flex; gap: 8px; align-items: center; }
+.choices label:has(input:checked) { border-color: var(--ink); background: var(--sunken); }
+.choices input { appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); display: grid; place-items: center; cursor: pointer; }
+.choices input::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--red); transform: scale(0); transition: transform .12s var(--ease); }
+.choices input:checked { border-color: var(--red); }
+.choices input:checked::before { transform: scale(1); }
+.choices label:hover input:not(:checked) { border-color: var(--muted); }
+.choices input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.err { color: var(--risk); font-size: .88rem; }
+.row-end { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+.assume ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 78ch; }
+.toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; box-shadow: var(--shadow); animation: up .18s var(--ease); }
+@keyframes up { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.sec { font-size: 1.15rem; font-weight: 650; }
+.wrap > .sub, .stack > .sub { color: var(--muted); font-size: .92rem; }
+.why { color: var(--muted); font-size: .88rem; margin-top: 3px; }
+table.grid th:has(.sort) { padding: 6px 8px; }
+.sort { background: none; border: 0; padding: 6px 8px; border-radius: 6px; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.sort:hover { color: var(--ink); background: var(--paper); }
+th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(--ink); }
+.meter { display: inline-flex; align-items: center; gap: 10px; }
+.meter .num { min-width: 3.2em; }
+.meter .bar { width: 90px; height: 6px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
+.meter .bar i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
+table.forms { border-collapse: collapse; width: 100%; min-width: 560px; }
+table.forms th { text-align: left; font-size: .85rem; font-weight: 600; color: var(--muted); padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); }
+table.forms td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); }
+table.forms tr:last-child td { border-bottom: 0; }
+.said { color: var(--muted); font-size: .92rem; border-left: 3px solid var(--line-strong); padding-left: 12px; overflow-wrap: anywhere; }
+dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+dialog#wf { width: min(560px, calc(100vw - 32px)); }
+h3.part { font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.field input[type="number"] { border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; background: var(--surface); width: 100%; }
+#wf .field textarea { min-height: 70px; }
+fieldset.field > legend { margin-bottom: 5px; color: var(--ink); font-size: .95rem; }
+.three .field label { font-weight: 500; }
+dialog.sheet { margin: 0 0 0 auto; width: min(420px, 100vw); height: 100dvh; max-height: 100dvh; border-radius: 16px 0 0 16px; animation: sheet-in .2s var(--ease); }
+@keyframes sheet-in { from { opacity: 0; transform: translateX(32px); } }
+.sheet-in { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet-head h2 { font-size: 1.4rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.sheet-status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+dl.facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px 18px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+ul.todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sheet-foot { margin-top: auto; padding-top: 8px; }
+.sheet-foot .btn { width: 100%; }
+dialog#rv { width: min(600px, calc(100vw - 32px)); }
+.choices.col { flex-direction: column; align-items: stretch; }
+.field label.q { color: var(--ink); font-size: .95rem; }
+.field select, .field input[type="date"] { border: 1px solid var(--line-strong); border-radius: 10px; padding: 9px 10px; background: var(--surface); width: 100%; }
+dl.recap { background: var(--paper); border-radius: 12px; padding: 12px 14px; font-size: .93rem; }
+.checkins .note.dim { color: var(--muted); }
+.oneline { display: inline-flex; align-items: center; gap: 12px; }
+.oneline .daybar { margin-top: 0; width: 80px; display: block; flex: none; }
+table.grid td, table.grid th { white-space: nowrap; }
+table.grid td.who b { display: inline; }
+.tiles { grid-template-columns: minmax(270px, 1.7fr) repeat(5, minmax(0, 1fr)); }
+.tile { justify-content: center; padding: 12px 16px; }
+.tile b { font-size: 1.6rem; }
+.tile span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .88rem; }
+.tile.donut { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+.tile.donut svg { flex: none; }
+.tile.donut svg text { font-size: 21px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.tile.donut div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tile.donut h3 { font-size: .85rem; font-weight: 600; color: var(--muted); margin: 0; white-space: nowrap; }
+.tile.donut b { font-size: 1.15rem; white-space: nowrap; }
+@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .tile.donut { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ptabs { display: flex; gap: 4px; overflow-x: auto; }
+.ptabs button { border: 0; background: none; border-radius: 99px; padding: 7px 16px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.ptabs button:hover { color: var(--ink); background: var(--sunken); }
+.ptabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+form.review { display: flex; flex-direction: column; gap: 16px; }
+#pRing .tile.donut { width: 100%; }
+ol.journey { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.step { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0 14px; align-items: start; padding-bottom: 18px; position: relative; }
+.step:last-child { padding-bottom: 0; }
+.step:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 30px; bottom: 4px; width: 2px; background: var(--line); }
+.step .ico svg { width: 28px; height: 28px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.step.done .ico { color: var(--ok); } .step.due .ico { color: #b85c00; } .step.late .ico { color: var(--risk); } .step.later .ico { color: var(--line-strong); }
+.step .ico .solid { fill: currentColor; }
+.step .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.step .body b { font-size: 1.05rem; font-weight: 650; }
+.step .body > span { color: var(--muted); }
+.step.late .body > span { color: var(--risk); font-weight: 600; }
+.step .btn { min-height: 34px; border-radius: 99px; }
+.linkbtn { background: none; border: 0; padding: 6px 4px; font-weight: 600; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+dl.answers { margin-top: 10px; background: var(--paper); border-radius: 12px; padding: 12px 14px; font-size: .93rem; }
+.track .mark span { font-size: .78rem; }
+:root { --rail: 232px; }
+.content { margin-left: var(--rail); min-width: 0; }
+.content:focus { outline: none; }
+.rail { position: fixed; inset: 0 auto 0 0; width: var(--rail); z-index: 20; background: var(--ink); color: #fff; display: flex; flex-direction: column; gap: 6px; padding: 14px 10px; }
+.rail :focus-visible { outline-color: #fff; }
+.rail svg, .topbar svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 10px 6px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+.logo { width: 30px; height: 30px; border-radius: 9px; background: var(--red); color: #fff; display: grid; place-items: center; font-size: .78rem; font-weight: 700; flex: none; }
+.logo.person { background: rgba(255, 255, 255, .16); border-radius: 50%; }
+.icon-btn { width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: inherit; display: inline-grid; place-items: center; cursor: pointer; flex: none; }
+.icon-btn:hover { background: rgba(255, 255, 255, .12); }
+.rail-search { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: none; color: #d9d5d2; cursor: pointer; font-weight: 500; margin-bottom: 6px; }
+.rail-search:hover { color: #fff; border-color: rgba(255, 255, 255, .45); }
+.rail-search kbd { margin-left: auto; font: inherit; font-size: .78rem; opacity: .75; }
+.rail-links { display: flex; flex-direction: column; gap: 2px; }
+.rail-links a { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #d9d5d2; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.rail-links a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.rail-links a.active { background: rgba(255, 255, 255, .13); color: #fff; }
+.rail-links a.active::before { content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #ef5a70; }
+.count { margin-left: auto; background: var(--red); color: #fff; border-radius: 99px; font-size: .75rem; font-weight: 700; padding: 0 7px; font-variant-numeric: tabular-nums; }
+.rail-user { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 6px 2px; border-top: 1px solid rgba(255, 255, 255, .14); white-space: nowrap; }
+.rail-user .rail-label { display: flex; flex-direction: column; line-height: 1.25; }
+.rail-user .rail-label span { color: #b9b3b0; font-size: .85rem; }
+.rail .rail-close, .topbar, .scrim { display: none; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 40; background: var(--surface); border: 2px solid var(--red); border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; }
+.skip:focus { top: 12px; }
+@media (min-width: 861px) {
+  .shell.collapsed { --rail: 64px; }
+  .shell.collapsed .rail-label { display: none; }
+  .shell.collapsed .rail-top { flex-direction: column; padding: 2px 0 10px; }
+  .shell.collapsed .rail-search, .shell.collapsed .rail-links a { justify-content: center; padding-left: 0; padding-right: 0; }
+  .shell.collapsed .count { position: absolute; top: 1px; right: 3px; margin: 0; font-size: .68rem; padding: 0 5px; }
+  .shell.collapsed .rail-user { justify-content: center; padding-left: 0; padding-right: 0; }
+}
+@media (max-width: 860px) {
+  .content { margin-left: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 10; background: var(--ink); color: #fff; padding: 8px 12px; }
+  .rail { width: 264px; transform: translateX(-100%); transition: transform .2s var(--ease); }
+  .shell.nav-open .rail { transform: none; }
+  .shell.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(28, 26, 29, .45); }
+  .rail .rail-close { display: inline-grid; }
+  .rail #railToggle { display: none; }
+}
+.crumbs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .92rem; color: var(--muted); }
+.crumbs a { color: var(--muted); font-weight: 600; text-decoration: none; }
+.crumbs a:hover { color: var(--ink); text-decoration: underline; }
+.crumbs i { font-style: normal; color: var(--line-strong); }
+.crumbs span { color: var(--ink); font-weight: 600; }
+dialog.pal { margin: 12vh auto 0; width: min(560px, calc(100vw - 32px)); padding: 0; max-height: 70dvh; overflow: hidden; }
+dialog.pal[open] { display: flex; flex-direction: column; }
+.pal input { border: 0; border-bottom: 1px solid var(--line); padding: 16px 18px; font-size: 1.05rem; outline: none; width: 100%; background: var(--surface); }
+#palList { overflow-y: auto; padding: 6px; }
+.pal-group { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 12px 4px; }
+.pal-item { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; width: 100%; border: 0; background: none; padding: 9px 12px; border-radius: 9px; cursor: pointer; text-align: left; }
+.pal-item span { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.pal-item.on, .pal-item:hover { background: var(--sunken); }
+.pal-none { padding: 18px 14px; color: var(--muted); }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; }
+.search.sel { width: auto; min-width: 170px; cursor: pointer; }
+.tiles.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 700px) { .tiles.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+dialog.record { width: min(1160px, calc(100vw - 48px)); height: calc(100dvh - 48px); max-height: none; padding: 24px 28px 28px; background: var(--paper); border-radius: 18px; animation: up .18s var(--ease); }
+@media (max-width: 760px) { dialog.record { width: 100vw; height: 100dvh; max-width: none; border-radius: 0; padding: 16px; } }
+ol.stepper { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.stepper li { position: relative; }
+.stepper li:not(:last-child)::before { content: ''; position: absolute; left: 50%; width: 100%; top: 20px; height: 4px; background: var(--line); }
+.stepper li.joined::before { background: var(--ok); }
+.stepper button { position: relative; width: 100%; border: 0; background: none; padding: 0 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 10px; }
+.stepper .dot { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--line-strong); color: #fff; margin-bottom: 4px; }
+.stepper .dot svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.stepper .dot i { width: 13px; height: 13px; border-radius: 50%; background: #fff; }
+.stepper .done .dot { background: var(--ok); }
+.stepper .due .dot, .stepper .late .dot { background: var(--red); }
+.stepper b { font-size: 1.1rem; font-weight: 650; }
+.stepper .state { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.stepper .due .state, .stepper .late .state { color: var(--risk); font-weight: 600; }
+/* --- check-in flow and fit-to-window fixes --- */
+.sample { border: 0; cursor: pointer; }
+.sample:hover { text-decoration: underline; }
+dialog#about { width: min(720px, calc(100vw - 32px)); }
+.about-in { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+.rv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.stepper .due .dot { background: #b85c00; }
+.stepper .due .state { color: #8a4600; }
+.nextup { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--sunken); }
+.nextup.late { background: var(--risk-bg); }
+.nextup.due { background: var(--warn-bg); }
+.nextup b { font-weight: 650; }
+.nextup .btn { min-height: 36px; }
+.mini { margin-left: 10px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 99px; padding: 2px 12px; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.mini:hover { border-color: var(--ink); }
+.mini.go { background: var(--red); border-color: var(--red); color: #fff; }
+.mini.go:hover { background: var(--red-deep); }
+#pCheckin.soft { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+dialog#rv.checkin { width: min(1000px, calc(100vw - 32px)); }
+dialog.checkin form { padding: 18px 24px; gap: 12px; }
+.rv-col fieldset.field > legend { margin-bottom: 4px; }
+.rv-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 26px; }
+@media (max-width: 860px) { .rv-cols { grid-template-columns: minmax(0, 1fr); } }
+.rv-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rv-col .grow { flex: 1; }
+.rv-col .grow textarea { flex: 1; min-height: 100px; }
+h3.part0 { font-size: .88rem; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+dl.recap { gap: 6px 16px; padding: 10px 14px; }
+.choices label { padding: 5px 11px; font-size: .92rem; }
+dialog.checkin .rv-head h2 { font-size: 1.2rem; }
+dialog.checkin dl.recap { font-size: .9rem; gap: 4px 16px; }
+.rv-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.toast { z-index: 50; }
+.rv-foot .btn { white-space: nowrap; flex: none; }
+.tiles { grid-template-columns: minmax(240px, 1.45fr) repeat(5, minmax(0, 1fr)); gap: 10px; }
+.tile { padding: 12px 14px; }
+.tile.donut { gap: 12px; }
+.tile.donut svg { width: 64px; height: 64px; }
+thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+@media (min-width: 861px) and (min-height: 560px) {
+  .wrap { height: 100dvh; padding-bottom: 20px; }
+  #site { flex: 1; min-height: 0; }
+  #site > .panel { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  #site > .panel .scroll-x { overflow: visible; }
+}
+.perf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ck { display: flex; flex-direction: column; min-height: 0; }
+.ck-form { display: flex; flex-direction: column; gap: 18px; }
+.ck-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.ck-head h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; }
+.ck-head p { color: var(--muted); font-size: 1.05rem; margin-top: 4px; }
+.ck .rv-cols { gap: 40px; }
+.ck .rv-col { gap: 18px; }
+.ck fieldset.field > legend, .ck .field label.q { color: var(--ink); font-size: 1.05rem; font-weight: 650; margin-bottom: 8px; }
+.ck .field label[for="rvFollow"] { font-size: .95rem; }
+.snap { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 6px; box-shadow: 0 2px 8px rgba(28, 26, 29, .05); }
+.snap h2 { font-size: 1.15rem; font-weight: 650; margin-bottom: 6px; }
+dl.snap-rows { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+dl.snap-rows dt, dl.snap-rows dd { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
+dl.snap-rows dt { padding-right: 24px; color: var(--ink); white-space: nowrap; }
+dl.snap-rows dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+dl.snap-rows dt:last-of-type, dl.snap-rows dd:last-of-type { border-bottom: 0; }
+.choices.pills { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+.choices.pills label { border-radius: 99px; padding: 8px 16px; width: 100%; font-weight: 500; font-size: 1rem; }
+.choices.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.choices.cards label { border-radius: 12px; padding: 12px 14px; font-weight: 500; line-height: 1.25; min-height: 58px; font-size: 1rem; }
+.choices label { background: var(--surface); }
+.choices label:has(input:checked) { border-color: var(--red); background: color-mix(in srgb, var(--red) 6%, var(--surface)); font-weight: 600; }
+.choices input { width: 22px; height: 22px; border-width: 1.5px; }
+.choices input::before { width: 11px; height: 11px; }
+.ck .field select, .ck .field input[type="date"], .ck .field textarea { padding: 11px 14px; border-radius: 10px; background: var(--surface); font-size: 1rem; }
+.ck .rv-col .grow textarea { min-height: 200px; }
+.ck .rv-foot { padding-top: 16px; }
+.ck .rv-foot .btn { min-height: 48px; padding: 0 28px; font-size: 1.05rem; }
+@media (min-width: 861px) and (min-height: 560px) { #checkin { flex: 1; min-height: 0; overflow: auto; } }
+@media (max-width: 1000px) { .choices.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ktiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.ktile { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: inherit; }
+a.ktile:hover { border-color: var(--line-strong); }
+.ktile .ic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--sunken); color: #3a4a7a; }
+.ktile .ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ktile span { display: block; font-weight: 600; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktile b { font-size: 1.9rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ktile small { font-size: .95rem; color: var(--muted); margin-left: 8px; font-weight: 500; }
+.ktile.due { background: #fffaee; border-color: #f3e2b5; } .ktile.due .ic { background: #fcefcc; color: #9a6400; }
+.ktile.late { background: #fff3f4; border-color: #f5cfd4; } .ktile.late .ic { background: #fde3e6; color: var(--risk); } .ktile.late b { color: var(--risk); }
+.ktile.done .ic { background: var(--ok-bg); color: var(--ok); }
+.filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.find { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); flex: 1 1 160px; min-width: 150px; }
+.filters .sel { padding: 0 8px; font-size: .92rem; }
+.find:focus-within { border-color: var(--red); }
+.find svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; flex: none; }
+.find input { border: 0; outline: 0; background: none; width: 100%; height: 100%; }
+.filters .sel { min-width: 0; width: auto; }
+.av { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sunken); color: var(--ink); font-size: .8rem; font-weight: 700; margin-right: 12px; vertical-align: middle; }
+#site table.grid td, #site table.grid th { padding-left: 10px; padding-right: 10px; }
+#site table.grid td.c, #site table.grid th.c { text-align: center; }
+.trend { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend.up { color: var(--ok); } .trend.down { color: var(--risk); } .trend.flat { color: var(--muted); }
+.ck-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 9px; border-radius: 99px; font-size: .88rem; font-weight: 650; white-space: nowrap; background: var(--tone-bg); color: var(--tone); }
+.ck-badge svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1100px) { .ktiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.p360 { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+@media (min-width: 861px) and (min-height: 560px) { #person { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; } }
+.crumbs a { color: var(--red); }
+.p-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.p-head h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; }
+.p-head p { color: var(--muted); font-size: 1.02rem; margin-top: 2px; }
+.p-actions { display: flex; gap: 10px; }
+.p-actions .btn { min-height: 42px; padding: 0 18px; }
+.p-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .p-grid { grid-template-columns: minmax(0, 1fr); } }
+.p360 .stack { gap: 16px; }
+.p360 .panel.pad { padding: 16px 20px; gap: 12px; }
+.p-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 10px; }
+.pfact { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--paper); min-width: 0; }
+.pfact svg, .snap4 svg, .recent svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pfact div { min-width: 0; }
+.pfact span { display: block; font-size: .82rem; color: var(--muted); }
+.pfact b { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.snap4 { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 14px; }
+.snap4 > div { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.snap4 > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.snap4 span { display: block; font-size: .88rem; color: var(--muted); }
+.snap4 b { display: block; font-size: 1.7rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.snap4 small { display: block; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.snap4 .stack1 { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+ol.jchips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.jchips button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; }
+.jchips button:hover { border-color: var(--line-strong); }
+.jchips svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.jchips b { display: block; font-size: .9rem; font-weight: 650; white-space: nowrap; }
+.jchips small { display: block; font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.jchips .done button { background: var(--ok-bg); border-color: #b9e2c7; color: var(--ok); }
+.jchips .due button { background: var(--warn-bg); border-color: #ecc56c; color: var(--warn); }
+.jchips .late button { background: var(--risk-bg); border-color: #efb3bb; color: var(--risk); }
+.jchips .later button { color: var(--muted); }
+.jchips .done small, .jchips .due small, .jchips .late small { color: inherit; }
+.p-id { flex-direction: row !important; align-items: center; gap: 16px !important; }
+.p-id .avatar { width: 60px; height: 60px; border-radius: 50%; font-size: 1.25rem; background: var(--sunken); color: var(--ink); }
+.p-id h2 { font-size: 1.3rem; }
+.p-id .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+dl.rows2 { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+dl.rows2 dt, dl.rows2 dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
+dl.rows2 dt { color: var(--ink); font-weight: 500; padding-right: 20px; white-space: nowrap; }
+dl.rows2 dt:last-of-type, dl.rows2 dd:last-of-type { border-bottom: 0; }
+.att4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.att4 > div { padding: 0 10px; min-width: 0; }
+.att4 > div:first-child { padding-left: 0; }
+.att4 > div + div { border-left: 1px solid var(--line); }
+.att4 span { display: block; font-size: .85rem; color: var(--muted); line-height: 1.25; min-height: 2.5em; }
+.att4 b { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.recent { display: flex; flex-direction: column; gap: 8px; }
+.recent button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); cursor: pointer; text-align: left; width: 100%; }
+.recent button:hover { border-color: var(--line-strong); }
+.recent .grow { flex: 1; min-width: 0; }
+.recent b { display: block; font-weight: 650; }
+.recent small { color: var(--muted); }
+.last-meta { color: var(--muted); font-size: .92rem; }
+.last-text { margin-top: 4px; overflow-wrap: anywhere; white-space: pre-wrap; }
+:root { --series: var(--red); --goal: #9aa0a8; }
+.jchips button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.jdetail { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: 10px; background: var(--paper); }
+.jdetail.due { background: var(--warn-bg); } .jdetail.late { background: var(--risk-bg); }
+.jd-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.jd-text > span { color: var(--muted); }
+.jd-text dl.rows2 { margin-top: 6px; }
+.jd-text dl.rows2 dd { overflow-wrap: anywhere; }
+.jdetail .btn { flex: none; }
+@media (max-width: 1500px) { .jchips svg { display: none; } .jchips button { padding: 7px 10px; justify-content: center; text-align: center; } }
+@media (max-width: 1500px) { .pfact svg { display: none; } .pfact { padding: 9px 12px; } .snap4 > div > svg { display: none; } }
+.stepper button:hover .dot { outline: 3px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+
+/* Home (from the user's reference): greeting banner, shortcuts, distribution centers, priorities, upcoming check-ins */
+.hm { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.hero { position: relative; display: flex; align-items: center; min-height: 128px; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+.hero-text { position: relative; z-index: 1; padding: 18px 26px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 54%; }
+.hero h1 { font-size: 1.85rem; font-weight: 750; letter-spacing: -.015em; line-height: 1.15; }
+.hero p { color: var(--muted); font-size: 1rem; }
+.hero .sample { border: 0; cursor: pointer; margin-top: 2px; }
+.hero-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.qi { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--red) 10%, var(--surface)); color: var(--red); }
+.qi svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.qi.sm { width: 34px; height: 34px; border-radius: 10px; background: none; }
+.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.quick a { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: inherit; text-decoration: none; min-width: 0; }
+.quick a:hover { border-color: var(--red); }
+.quick a > span:nth-child(2) { flex: 1; min-width: 0; }
+.quick b { display: block; font-size: 1.05rem; font-weight: 700; }
+.quick span span { display: block; color: var(--muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick i { font-style: normal; font-size: 1.6rem; line-height: 1; color: var(--ink); }
+.hm-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 31%); gap: 14px; min-height: 0; flex: 1; }
+.dcs { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.dcs-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px 10px; }
+.dcs-head > div { flex: 1; min-width: 0; }
+.dcs-head .qi { background: none; width: 38px; }
+.dcs-head .search { width: 300px; }
+.dcs-body { flex: 1; min-height: 0; overflow: hidden; padding: 0 14px; }
+.dcs table.grid { min-width: 0; }
+.dcs table.grid thead th { background: var(--sunken); color: var(--ink); }
+.dcs table.grid thead th:first-child { border-radius: 8px 0 0 8px; } .dcs table.grid thead th:last-child { border-radius: 0 8px 8px 0; }
+.dcs table.grid td, .dcs table.grid th { padding: 9px 14px; white-space: nowrap; }
+.dcs table.grid .c { text-align: center; } .dcs table.grid th.c .sort { justify-content: center; }
+.dcs td.dcn { font-weight: 650; } .dcs td.dcn svg { width: 20px; height: 20px; vertical-align: -4px; margin-right: 10px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linejoin: round; }
+.dcs td.go { width: 1%; color: var(--muted); font-size: 1.3rem; line-height: 1; padding-left: 0; }
+.pill { display: inline-block; min-width: 30px; padding: 1px 8px; border-radius: 99px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--risk-bg); color: var(--risk); }
+.pill.zero { background: none; color: var(--muted); font-weight: 500; }
+.dcs-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+.pager { display: flex; gap: 4px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dcs .sort { color: var(--ink); padding: 4px 0; }
+.pager button { min-width: 32px; height: 32px; border-radius: 8px; border: 0; background: none; cursor: pointer; font-weight: 600; }
+.pager button:hover:not(:disabled) { background: var(--sunken); }
+.pager button[aria-current="page"] { background: var(--risk-bg); color: var(--risk); }
+.pager button:disabled { opacity: .35; cursor: default; }
+.hm-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: auto; }
+.hm-side .panel.pad { padding: 14px 18px; gap: 8px; }
+/* The upcoming list takes the rest of the column, so it ends level with the distribution centers panel. */
+.hm-side > .panel:last-child { flex: 1 0 auto; }
+.miles { flex: 1; display: flex; flex-direction: column; }
+.miles li { flex: 1 0 auto; }
+.ph { display: flex; align-items: center; gap: 8px; }
+.ph small { margin-left: auto; font-size: .85rem; font-weight: 500; color: var(--muted); }
+.prio, .miles { list-style: none; margin: 0; padding: 0; }
+.prio a { display: grid; grid-template-columns: 26px 34px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 7px 8px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; border-radius: 8px; }
+.prio li:last-child a { border-bottom: 0; }
+.prio a:hover { background: var(--paper); }
+.prio a.hot { background: var(--risk-bg); }
+.prio svg { width: 20px; height: 20px; fill: none; stroke: var(--red); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.prio span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prio b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.prio i { font-style: normal; font-size: 1.3rem; line-height: 1; }
+.miles li { position: relative; display: flex; align-items: center; gap: 12px; padding: 5px 0 5px 26px; border-bottom: 1px solid var(--line); }
+.miles li:last-child { border-bottom: 0; }
+.miles li::before { content: ''; position: absolute; left: 4px; top: 50%; width: 10px; height: 10px; margin-top: -7px; border-radius: 50%; border: 2px solid var(--red); background: var(--surface); z-index: 1; }
+.miles li::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: color-mix(in srgb, var(--red) 30%, transparent); }
+.miles li:first-child::after { top: 50%; } .miles li:last-child::after { bottom: 50%; } .miles li:only-child::after { display: none; }
+.miles div { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.miles b { font-weight: 650; }
+.miles span { color: var(--muted); font-size: .88rem; margin-left: 6px; }
+.miles em { font-style: normal; font-weight: 700; min-width: 36px; text-align: center; padding: 0 8px; border-radius: 99px; background: var(--risk-bg); color: var(--risk); font-variant-numeric: tabular-nums; }
+@media (min-width: 861px) and (min-height: 560px) { .hm { flex: 1; } }
+@media (max-width: 1100px) { .hm-cols { grid-template-columns: minmax(0, 1fr); } .hero-text { max-width: 70%; } .dcs-body { overflow: auto; } }
+@media (max-width: 1400px) { .dcs-head .search { width: 200px; } }
+@media (max-height: 820px) { .hero { min-height: 104px; } .hero-text { padding: 12px 24px; gap: 4px; } .hero h1 { font-size: 1.6rem; } .quick a { padding: 9px 14px; } .quick .qi { width: 40px; height: 40px; } .hm, .hm-cols, .hm-side { gap: 12px; } .hm-side .panel.pad { padding: 10px 16px; gap: 4px; } .dcs-head { padding: 10px 16px 8px; } }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <button class="skip" id="skip" type="button">Skip to content</button>
+  <header class="topbar">
+    <button class="icon-btn" id="menuBtn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <b>New hire ramp</b>
+    <button class="icon-btn" id="topSearch" type="button" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-4.3-4.3"/></svg></button>
+  </header>
+  <aside class="rail" id="rail" aria-label="Main navigation">
+    <div class="rail-top">
+      <span class="brand"><span class="logo" aria-hidden="true">NH</span><span class="rail-label">New hire ramp</span></span>
+      <button class="icon-btn" id="railToggle" type="button" aria-expanded="true" aria-label="Collapse navigation" title="Collapse or expand (Ctrl or ⌘ B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg></button>
+      <button class="icon-btn rail-close" id="railClose" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <button class="rail-search" id="railSearch" type="button" title="Search (Ctrl or ⌘ K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-4.3-4.3"/></svg><span class="rail-label">Search</span><kbd class="rail-label">⌘K</kbd></button>
+    <nav class="rail-links" id="railLinks" aria-label="Pages"></nav>
+    <div class="rail-user" title="Sam Rivera, sees all sites"><span class="logo person" aria-hidden="true">SR</span><span class="rail-label"><b>Sam Rivera</b><span>Sees all sites</span></span></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="content" id="main" tabindex="-1">
+<div class="wrap">
+
+  <!-- Home: all sites -->
+  <main id="home" class="hm">
+    <section class="hero" aria-labelledby="hGreet">
+      <div class="hero-text">
+        <h1 id="hGreet"></h1>
+        <p id="homeSub"></p>
+        <button type="button" class="sample" id="aboutBtn">Prototype with made-up sites, people and numbers · what it assumes</button>
+      </div>
+      <svg class="hero-art" id="heroArt" viewBox="0 0 1300 200" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="cFade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--surface)"/><stop offset=".42" stop-color="var(--surface)" stop-opacity=".97"/><stop offset=".6" stop-color="var(--surface)" stop-opacity="0"/></linearGradient></defs><rect width="1300" height="200" fill="#eef0f3"/><path d="M560 20V130M652 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M560 52H652" stroke="#ecd2c0" stroke-width="3"/><rect x="566" y="34" width="24" height="18" rx="1" fill="#dfe5ef"/><rect x="622" y="34" width="16" height="18" rx="1" fill="#e7ddd1"/><path d="M560 90H652" stroke="#ecd2c0" stroke-width="3"/><rect x="594" y="72" width="16" height="18" rx="1" fill="#e7ddd1"/><rect x="614" y="66" width="20" height="24" rx="1" fill="#e7ddd1"/><path d="M656 20V130M748 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M656 52H748" stroke="#ecd2c0" stroke-width="3"/><rect x="662" y="34" width="16" height="18" rx="1" fill="#e2e6ec"/><rect x="682" y="38" width="16" height="14" rx="1" fill="#dfe5ef"/><rect x="702" y="38" width="20" height="14" rx="1" fill="#e7ddd1"/><path d="M656 90H748" stroke="#ecd2c0" stroke-width="3"/><rect x="662" y="76" width="16" height="14" rx="1" fill="#e7ddd1"/><rect x="682" y="66" width="24" height="24" rx="1" fill="#e7ddd1"/><path d="M752 20V130M844 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M752 52H844" stroke="#ecd2c0" stroke-width="3"/><rect x="758" y="34" width="20" height="18" rx="1" fill="#e2e6ec"/><rect x="782" y="38" width="16" height="14" rx="1" fill="#e2e6ec"/><rect x="802" y="28" width="20" height="24" rx="1" fill="#dfe5ef"/><path d="M752 90H844" stroke="#ecd2c0" stroke-width="3"/><rect x="758" y="76" width="20" height="14" rx="1" fill="#e2e6ec"/><rect x="782" y="66" width="20" height="24" rx="1" fill="#e2e6ec"/><rect x="806" y="66" width="20" height="24" rx="1" fill="#e2e6ec"/><path d="M848 20V130M940 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M848 52H940" stroke="#ecd2c0" stroke-width="3"/><rect x="854" y="34" width="20" height="18" rx="1" fill="#e2e6ec"/><rect x="878" y="34" width="20" height="18" rx="1" fill="#e7ddd1"/><rect x="902" y="38" width="20" height="14" rx="1" fill="#dfe5ef"/><path d="M848 90H940" stroke="#ecd2c0" stroke-width="3"/><rect x="854" y="72" width="16" height="18" rx="1" fill="#e2e6ec"/><rect x="874" y="72" width="24" height="18" rx="1" fill="#e7ddd1"/><rect x="902" y="66" width="24" height="24" rx="1" fill="#e2e6ec"/><path d="M944 20V130M1036 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M944 52H1036" stroke="#ecd2c0" stroke-width="3"/><rect x="950" y="38" width="20" height="14" rx="1" fill="#e7ddd1"/><rect x="974" y="34" width="16" height="18" rx="1" fill="#e2e6ec"/><rect x="994" y="34" width="16" height="18" rx="1" fill="#dfe5ef"/><path d="M944 90H1036" stroke="#ecd2c0" stroke-width="3"/><rect x="950" y="66" width="20" height="24" rx="1" fill="#e7ddd1"/><rect x="974" y="66" width="16" height="24" rx="1" fill="#dfe5ef"/><rect x="994" y="72" width="20" height="18" rx="1" fill="#e7ddd1"/><path d="M1040 20V130M1132 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M1040 52H1132" stroke="#ecd2c0" stroke-width="3"/><rect x="1046" y="34" width="24" height="18" rx="1" fill="#dfe5ef"/><rect x="1102" y="28" width="20" height="24" rx="1" fill="#e7ddd1"/><path d="M1040 90H1132" stroke="#ecd2c0" stroke-width="3"/><rect x="1074" y="76" width="20" height="14" rx="1" fill="#dfe5ef"/><rect x="1098" y="76" width="24" height="14" rx="1" fill="#e2e6ec"/><path d="M1136 20V130M1228 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M1136 52H1228" stroke="#ecd2c0" stroke-width="3"/><rect x="1142" y="38" width="16" height="14" rx="1" fill="#e7ddd1"/><rect x="1162" y="34" width="16" height="18" rx="1" fill="#e2e6ec"/><path d="M1136 90H1228" stroke="#ecd2c0" stroke-width="3"/><rect x="1142" y="66" width="24" height="24" rx="1" fill="#e2e6ec"/><rect x="1170" y="72" width="20" height="18" rx="1" fill="#e7ddd1"/><path d="M1232 20V130M1324 20V130" stroke="#d3d8df" stroke-width="3"/><path d="M1232 52H1324" stroke="#ecd2c0" stroke-width="3"/><rect x="1266" y="38" width="16" height="14" rx="1" fill="#dfe5ef"/><rect x="1286" y="28" width="24" height="24" rx="1" fill="#e2e6ec"/><path d="M1232 90H1324" stroke="#ecd2c0" stroke-width="3"/><rect x="1238" y="66" width="24" height="24" rx="1" fill="#e2e6ec"/><rect x="1266" y="66" width="20" height="24" rx="1" fill="#e2e6ec"/><rect x="1290" y="72" width="20" height="18" rx="1" fill="#dfe5ef"/><rect x="0" y="156" width="1300" height="60" fill="#dfe2e7"/><path d="M560 150V180M568 150V180" stroke="#646b75" stroke-width="3"/><path d="M556 180h16" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/><path d="M680 150V180M688 150V180" stroke="#646b75" stroke-width="3"/><path d="M676 180h16" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/><path d="M800 150V180M808 150V180" stroke="#646b75" stroke-width="3"/><path d="M796 180h16" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/><path d="M920 150V180M928 150V180" stroke="#646b75" stroke-width="3"/><path d="M916 180h16" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/><path d="M1040 150V180M1048 150V180" stroke="#646b75" stroke-width="3"/><path d="M1036 180h16" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/><path d="M1160 150V180M1168 150V180" stroke="#646b75" stroke-width="3"/><path d="M1156 180h16" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/><path d="M1280 150V180M1288 150V180" stroke="#646b75" stroke-width="3"/><path d="M1276 180h16" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/><path d="M520 164H1300" stroke="#8a919b" stroke-width="2"/><path d="M520 134H1300V129H526Z" fill="#5c626b"/><rect x="520" y="134" width="780" height="16" rx="3" fill="#9aa1ab"/><rect x="520" y="134" width="780" height="3" fill="#c3c8cf"/><g transform="translate(530 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(548 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(566 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(584 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(602 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(620 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(638 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(656 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(674 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(692 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(710 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(728 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(746 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(764 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(782 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(800 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(818 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(836 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(854 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(872 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(890 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(908 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(926 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(944 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(962 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(980 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(998 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1016 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1034 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1052 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1070 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1088 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1106 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1124 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1142 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1160 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1178 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1196 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1214 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1232 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1250 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1268 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g transform="translate(1286 143)"><circle r="4.2" fill="#d7dbe0" stroke="#6f7680" stroke-width="1"/><path d="M-3 0H3" stroke="#6f7680" stroke-width="1.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/></path></g><g class="belt-items"><animateTransform attributeName="transform" type="translate" from="-260 0" to="520 0" dur="26s" repeatCount="indefinite"/><g transform="translate(0 129)"><path d="M0 -34H56L53 0H3Z" fill="#c4122f"/><path d="M1 -34H55v4H1z" fill="#99101f"/><path d="M3 -23.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -16.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -9.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><rect x="21.0" y="-27" width="14" height="5" rx="2.5" fill="#99101f"/><rect x="10.1" y="-18.7" width="21.3" height="10.2" rx="1" fill="#fff"/><path d="M11.2 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M13.4 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M15.6 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M17.8 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M20.0 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M22.2 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M24.4 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M26.6 -17.0v5.4" stroke="#333" stroke-width="0.9"/><rect x="6" y="-41" width="19.6" height="8" rx="1" fill="#c99a63"/><rect x="28.0" y="-39" width="16.8" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(86 129)"><rect y="-32" width="34" height="32" rx="1.5" fill="#d6ae7b"/><rect y="-32" width="34" height="4" fill="#000" opacity=".08"/><rect x="14.0" y="-32" width="6" height="13.4" fill="#efe1cc" opacity=".9"/><rect x="5" y="-14" width="14.3" height="9" fill="#fff"/><path d="M6.5 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M8.7 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M10.9 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M13.1 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M15.3 -12.5v6" stroke="#333" stroke-width="0.9"/></g><g transform="translate(142 129)"><path d="M0 -30H56L53 0H3Z" fill="#8d949e"/><path d="M1 -30H55v4H1z" fill="#6c737c"/><path d="M3 -20.0H53" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -14.0H53" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -8.0H53" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="21.0" y="-23" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="10.1" y="-16.5" width="21.3" height="9.0" rx="1" fill="#fff"/><path d="M11.2 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M13.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M15.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M17.8 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M20.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M22.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M24.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M26.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M-1 -33H57V-30H-1Z" fill="#6c737c"/></g><g transform="translate(238 129)"><path d="M0 -30H62L59 0H3Z" fill="#8d949e"/><path d="M1 -30H61v4H1z" fill="#6c737c"/><path d="M3 -20.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -14.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -8.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="24.0" y="-23" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="11.2" y="-16.5" width="23.6" height="9.0" rx="1" fill="#fff"/><path d="M12.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M14.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M16.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M19.0 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M21.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M23.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M25.6 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M27.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M30.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><rect x="6" y="-37" width="21.7" height="8" rx="1" fill="#c99a63"/><rect x="31.0" y="-35" width="18.6" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(322 129)"><rect y="-38" width="34" height="38" rx="1.5" fill="#c99a63"/><rect y="-38" width="34" height="4" fill="#000" opacity=".08"/><rect x="14.0" y="-38" width="6" height="16.0" fill="#efe1cc" opacity=".9"/><rect x="5" y="-14" width="14.3" height="9" fill="#fff"/><path d="M6.5 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M8.7 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M10.9 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M13.1 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M15.3 -12.5v6" stroke="#333" stroke-width="0.9"/></g><g transform="translate(386 129)"><path d="M0 -34H62L59 0H3Z" fill="#8d949e"/><path d="M1 -34H61v4H1z" fill="#6c737c"/><path d="M3 -23.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -16.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -9.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="24.0" y="-27" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="11.2" y="-18.7" width="23.6" height="10.2" rx="1" fill="#fff"/><path d="M12.4 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M14.6 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M16.8 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M19.0 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M21.2 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M23.4 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M25.6 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M27.8 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M30.0 -17.0v5.4" stroke="#333" stroke-width="0.9"/><rect x="6" y="-41" width="21.7" height="8" rx="1" fill="#c99a63"/><rect x="31.0" y="-39" width="18.6" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(488 129)"><rect y="-38" width="40" height="38" rx="1.5" fill="#c99a63"/><rect y="-38" width="40" height="4" fill="#000" opacity=".08"/><rect x="17.0" y="-38" width="6" height="16.0" fill="#efe1cc" opacity=".9"/><rect x="5" y="-14" width="16.8" height="9" fill="#fff"/><path d="M6.5 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M8.7 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M10.9 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M13.1 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M15.3 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M17.5 -12.5v6" stroke="#333" stroke-width="0.9"/></g><g transform="translate(568 129)"><path d="M0 -30H62L59 0H3Z" fill="#8d949e"/><path d="M1 -30H61v4H1z" fill="#6c737c"/><path d="M3 -20.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -14.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -8.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="24.0" y="-23" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="11.2" y="-16.5" width="23.6" height="9.0" rx="1" fill="#fff"/><path d="M12.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M14.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M16.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M19.0 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M21.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M23.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M25.6 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M27.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M30.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><rect x="6" y="-37" width="21.7" height="8" rx="1" fill="#c99a63"/><rect x="31.0" y="-35" width="18.6" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(652 129)"><path d="M0 -30H56L53 0H3Z" fill="#c4122f"/><path d="M1 -30H55v4H1z" fill="#99101f"/><path d="M3 -20.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -14.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -8.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><rect x="21.0" y="-23" width="14" height="5" rx="2.5" fill="#99101f"/><rect x="10.1" y="-16.5" width="21.3" height="9.0" rx="1" fill="#fff"/><path d="M11.2 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M13.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M15.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M17.8 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M20.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M22.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M24.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M26.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M-1 -33H57V-30H-1Z" fill="#99101f"/></g><g transform="translate(780 0)"><g transform="translate(0 129)"><path d="M0 -34H56L53 0H3Z" fill="#c4122f"/><path d="M1 -34H55v4H1z" fill="#99101f"/><path d="M3 -23.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -16.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -9.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><rect x="21.0" y="-27" width="14" height="5" rx="2.5" fill="#99101f"/><rect x="10.1" y="-18.7" width="21.3" height="10.2" rx="1" fill="#fff"/><path d="M11.2 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M13.4 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M15.6 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M17.8 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M20.0 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M22.2 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M24.4 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M26.6 -17.0v5.4" stroke="#333" stroke-width="0.9"/><rect x="6" y="-41" width="19.6" height="8" rx="1" fill="#c99a63"/><rect x="28.0" y="-39" width="16.8" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(86 129)"><rect y="-32" width="34" height="32" rx="1.5" fill="#d6ae7b"/><rect y="-32" width="34" height="4" fill="#000" opacity=".08"/><rect x="14.0" y="-32" width="6" height="13.4" fill="#efe1cc" opacity=".9"/><rect x="5" y="-14" width="14.3" height="9" fill="#fff"/><path d="M6.5 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M8.7 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M10.9 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M13.1 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M15.3 -12.5v6" stroke="#333" stroke-width="0.9"/></g><g transform="translate(142 129)"><path d="M0 -30H56L53 0H3Z" fill="#8d949e"/><path d="M1 -30H55v4H1z" fill="#6c737c"/><path d="M3 -20.0H53" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -14.0H53" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -8.0H53" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="21.0" y="-23" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="10.1" y="-16.5" width="21.3" height="9.0" rx="1" fill="#fff"/><path d="M11.2 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M13.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M15.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M17.8 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M20.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M22.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M24.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M26.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M-1 -33H57V-30H-1Z" fill="#6c737c"/></g><g transform="translate(238 129)"><path d="M0 -30H62L59 0H3Z" fill="#8d949e"/><path d="M1 -30H61v4H1z" fill="#6c737c"/><path d="M3 -20.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -14.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -8.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="24.0" y="-23" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="11.2" y="-16.5" width="23.6" height="9.0" rx="1" fill="#fff"/><path d="M12.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M14.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M16.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M19.0 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M21.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M23.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M25.6 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M27.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M30.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><rect x="6" y="-37" width="21.7" height="8" rx="1" fill="#c99a63"/><rect x="31.0" y="-35" width="18.6" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(322 129)"><rect y="-38" width="34" height="38" rx="1.5" fill="#c99a63"/><rect y="-38" width="34" height="4" fill="#000" opacity=".08"/><rect x="14.0" y="-38" width="6" height="16.0" fill="#efe1cc" opacity=".9"/><rect x="5" y="-14" width="14.3" height="9" fill="#fff"/><path d="M6.5 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M8.7 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M10.9 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M13.1 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M15.3 -12.5v6" stroke="#333" stroke-width="0.9"/></g><g transform="translate(386 129)"><path d="M0 -34H62L59 0H3Z" fill="#8d949e"/><path d="M1 -34H61v4H1z" fill="#6c737c"/><path d="M3 -23.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -16.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -9.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="24.0" y="-27" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="11.2" y="-18.7" width="23.6" height="10.2" rx="1" fill="#fff"/><path d="M12.4 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M14.6 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M16.8 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M19.0 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M21.2 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M23.4 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M25.6 -17.0v5.4" stroke="#333" stroke-width="1.4"/><path d="M27.8 -17.0v5.4" stroke="#333" stroke-width="0.9"/><path d="M30.0 -17.0v5.4" stroke="#333" stroke-width="0.9"/><rect x="6" y="-41" width="21.7" height="8" rx="1" fill="#c99a63"/><rect x="31.0" y="-39" width="18.6" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(488 129)"><rect y="-38" width="40" height="38" rx="1.5" fill="#c99a63"/><rect y="-38" width="40" height="4" fill="#000" opacity=".08"/><rect x="17.0" y="-38" width="6" height="16.0" fill="#efe1cc" opacity=".9"/><rect x="5" y="-14" width="16.8" height="9" fill="#fff"/><path d="M6.5 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M8.7 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M10.9 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M13.1 -12.5v6" stroke="#333" stroke-width="1.4"/><path d="M15.3 -12.5v6" stroke="#333" stroke-width="0.9"/><path d="M17.5 -12.5v6" stroke="#333" stroke-width="0.9"/></g><g transform="translate(568 129)"><path d="M0 -30H62L59 0H3Z" fill="#8d949e"/><path d="M1 -30H61v4H1z" fill="#6c737c"/><path d="M3 -20.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -14.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><path d="M3 -8.0H59" stroke="#6c737c" stroke-width="1" opacity=".55"/><rect x="24.0" y="-23" width="14" height="5" rx="2.5" fill="#6c737c"/><rect x="11.2" y="-16.5" width="23.6" height="9.0" rx="1" fill="#fff"/><path d="M12.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M14.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M16.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M19.0 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M21.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M23.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M25.6 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M27.8 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M30.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><rect x="6" y="-37" width="21.7" height="8" rx="1" fill="#c99a63"/><rect x="31.0" y="-35" width="18.6" height="6" rx="1" fill="#e8eaee"/></g><g transform="translate(652 129)"><path d="M0 -30H56L53 0H3Z" fill="#c4122f"/><path d="M1 -30H55v4H1z" fill="#99101f"/><path d="M3 -20.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -14.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><path d="M3 -8.0H53" stroke="#99101f" stroke-width="1" opacity=".55"/><rect x="21.0" y="-23" width="14" height="5" rx="2.5" fill="#99101f"/><rect x="10.1" y="-16.5" width="21.3" height="9.0" rx="1" fill="#fff"/><path d="M11.2 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M13.4 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M15.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M17.8 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M20.0 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M22.2 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M24.4 -15.0v4.8" stroke="#333" stroke-width="1.4"/><path d="M26.6 -15.0v4.8" stroke="#333" stroke-width="0.9"/><path d="M-1 -33H57V-30H-1Z" fill="#99101f"/></g></g></g><path d="M1120 150V64H1190V150" fill="none" stroke="#4d535c" stroke-width="6" stroke-linejoin="round"/><rect x="1140" y="58" width="30" height="10" rx="2" fill="#2f3339"/><circle cx="1155" cy="63" r="2" fill="#ff4d5e"/><path d="M1155 68L1140 128M1155 68L1170 128" stroke="#ff3045" stroke-width="1.2" opacity=".55"><animate attributeName="opacity" values=".15;.65;.15" dur="1.6s" repeatCount="indefinite"/></path><rect width="1300" height="200" fill="url(#cFade)"/></svg>
+    </section>
+
+    <nav class="quick" aria-label="Shortcuts">
+      <a href="#associates"><span class="qi" id="qiPeople"></span><span><b>My associates</b><span>View new-hire profiles</span></span><i aria-hidden="true">›</i></a>
+      <a href="#associates-todo"><span class="qi" id="qiCheck"></span><span><b>Check-ins</b><span>Conduct and track check-ins</span></span><i aria-hidden="true">›</i></a>
+      <a href="#associates-done"><span class="qi" id="qiHist"></span><span><b>Check-in history</b><span>Explore past conversations</span></span><i aria-hidden="true">›</i></a>
+    </nav>
+
+    <div class="hm-cols">
+      <section class="panel dcs" aria-labelledby="dcTitle">
+        <div class="dcs-head">
+          <span class="qi" id="qiDc"></span>
+          <div><h2 id="dcTitle">Distribution centers</h2><p class="sub">Select a location to see its new hires.</p></div>
+          <input class="search" id="siteQ" type="search" placeholder="Search DCs" aria-label="Search distribution centers" autocomplete="off">
+        </div>
+        <div class="dcs-body" id="dcBody">
+          <table class="grid" id="siteTable">
+            <thead><tr id="siteHead"></tr></thead>
+            <tbody id="siteRows"></tbody>
+          </table>
+          <div class="empty" id="siteNone" hidden><b>No distribution center matches that search.</b>Clear the search to see all of them.</div>
+        </div>
+        <div class="dcs-foot"><span id="dcCount"></span><nav class="pager" id="dcPager" aria-label="Pages of distribution centers"></nav></div>
+      </section>
+
+      <div class="hm-side">
+        <section class="panel pad" aria-labelledby="prTitle">
+          <h2 class="ph" id="prTitle"><span class="qi sm" id="qiTarget"></span>My priorities</h2>
+          <ul class="prio" id="prio"></ul>
+        </section>
+        <section class="panel pad" aria-labelledby="msTitle">
+          <h2 class="ph" id="msTitle"><span class="qi sm" id="qiCal"></span>Upcoming check-ins<small>next 14 days</small></h2>
+          <ol class="miles" id="miles"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Site: its people -->
+  <section id="site" class="stack" hidden>
+    <header class="top">
+      <div>
+        <h1 id="sName"></h1>
+        <p id="sSub"></p>
+      </div>
+    </header>
+    <section class="ktiles" id="siteTiles" aria-label="Summary"></section>
+    <div class="filters" role="search">
+      <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search by associate name" aria-label="Search by associate name" autocomplete="off"></label>
+      <select class="search sel" id="siteSel" aria-label="Site"></select>
+      <select class="search sel" id="ckSel" aria-label="Check-in status"><option value="all">Check-in: All</option><option value="todo">Due or overdue</option><option value="due">Due this week</option><option value="overdue">Overdue</option><option value="done">Completed</option><option value="upcoming">Upcoming</option></select>
+      <select class="search sel" id="weekSel" aria-label="Week"></select>
+      <select class="search sel" id="faSel" aria-label="Work type"></select>
+      <select class="search sel" id="shiftSel" aria-label="Shift"><option value="all">Shift: All</option><option value="Day shift">Day shift</option><option value="Night shift">Night shift</option></select>
+      <select class="search sel" id="whereSel" aria-label="In the DC"><option value="all">In DC: All</option><option value="in">In DC: Y</option><option value="out">In DC: N</option></select>
+      <button type="button" class="linkbtn" id="resetF" hidden>Reset filters</button>
+    </div>
+    <section class="panel">
+      <div class="scroll-x">
+        <table class="grid">
+          <thead><tr id="rowsHead"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="none" hidden><b>No associate matches these filters.</b><button type="button" class="btn" id="resetF2">Reset filters</button></div>
+    </section>
+    <p class="sub">Performance and goal: latest full week. Trend: points against goal since week 1. In the DC: today's time clock. Select an associate to open their overview.</p>
+  </section>
+
+  <!-- Associate 360: opens when a supervisor selects an associate -->
+  <section id="person" class="p360" hidden aria-labelledby="pTitle">
+    <nav class="crumbs" id="pCrumbs" aria-label="Breadcrumb"></nav>
+    <header class="p-head">
+      <div><h1 id="pTitle">Associate 360</h1><p id="pMeta"></p></div>
+      <div class="p-actions"><button class="btn primary" id="pCheckin" type="button">Start check-in</button><button class="btn" id="pHist" type="button">View check-in history</button></div>
+    </header>
+    <div id="tab-overview" class="p-grid">
+      <div class="stack">
+        <section class="panel p-facts" id="pFacts" aria-label="Key facts"></section>
+        <section class="panel pad">
+          <h2>Current snapshot</h2>
+          <div class="snap4" id="pSnap"></div>
+        </section>
+        <section class="panel pad">
+          <div class="perf-head">
+            <h2>13-week performance progression</h2>
+            <div class="legend"><span><i></i>Actual</span><span><i class="goal"></i>Ramp-up goal</span></div>
+          </div>
+          <div class="chart" id="chart"></div>
+          <details><summary>Show the numbers as a table</summary><div class="scroll-x" id="weekTable"></div></details>
+        </section>
+        <section class="panel pad">
+          <h2>Check-in journey</h2>
+          <ol class="jchips" id="track"></ol>
+          <div class="jdetail" id="jDetail" aria-live="polite"></div>
+        </section>
+        <section class="panel pad">
+          <h2>Last check-in summary</h2>
+          <div id="pLast"></div>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="panel pad p-id" id="pId"></section>
+        <section class="panel pad">
+          <h2>Most recent check-in insights</h2>
+          <div id="pInsights"></div>
+        </section>
+        <section class="panel pad">
+          <h2>Attendance summary</h2>
+          <div class="att4" id="pAtt"></div>
+        </section>
+        <section class="panel pad">
+          <h2>Recent check-ins</h2>
+          <div class="recent" id="pRecent"></div>
+        </section>
+      </div>
+    </div>
+    <div id="tab-history" class="cols" role="tabpanel" hidden>
+      <section class="panel pad">
+        <div><h2>Check-in journey</h2><p class="sub" id="pRevSub"></p></div>
+        <ol class="journey" id="reviews"></ol>
+      </section>
+      <div id="pRing"></div>
+    </div>
+
+  </section>
+
+  <!-- Supervisor check-in: a page of its own -->
+  <section id="checkin" class="ck" hidden aria-labelledby="rvTitle">
+  <form id="rvForm" class="ck-form" novalidate>
+    <header class="ck-head">
+      <div>
+        <h1 id="rvTitle">Check-in</h1>
+        <p class="sub" id="rvWho"></p>
+      </div>
+      <button class="btn" type="button" id="rvX">Cancel</button>
+    </header>
+    <div class="rv-cols">
+      <div class="rv-col">
+        <section class="snap">
+          <h2 id="rvDataHead">Snapshot</h2>
+          <dl class="snap-rows" id="rvData"></dl>
+        </section>
+        <fieldset class="field" aria-describedby="rvErr1">
+          <legend>1. How is the associate progressing?</legend>
+          <div class="choices pills">
+            <label><input type="radio" name="rvProgress" id="rvProgress1" value="Exceeding expectations">Exceeding expectations</label>
+            <label><input type="radio" name="rvProgress" id="rvProgress2" value="Progressing as expected">Progressing as expected</label>
+            <label><input type="radio" name="rvProgress" id="rvProgress3" value="Needs additional support">Needs additional support</label>
+          </div>
+          <span class="err" id="rvErr1" hidden>Choose how the associate is progressing.</span>
+        </fieldset>
+        <fieldset class="field">
+          <legend>2. How does the associate feel about the job?</legend>
+          <div class="choices cards">
+            <label><input type="radio" name="rvFeel" id="rvFeel1" value="Positive">Positive</label>
+            <label><input type="radio" name="rvFeel" id="rvFeel2" value="Still adjusting">Still adjusting</label>
+            <label><input type="radio" name="rvFeel" id="rvFeel3" value="Concerns expressed">Concerns expressed</label>
+            <label><input type="radio" name="rvFeel" id="rvFeel4" value="Not yet discussed" checked>Not yet discussed</label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="rv-col">
+        <div class="field">
+          <label for="rvChallenge" class="q">3. What challenges did the associate express?</label>
+          <select id="rvChallenge"></select>
+        </div>
+        <div class="field grow">
+          <label for="rvSummary" class="q">4. Conversation summary and agreed next steps</label>
+          <textarea id="rvSummary" maxlength="1000" placeholder="What was discussed? What support does the associate need?" aria-describedby="rvErr4"></textarea>
+          <span class="err" id="rvErr4" hidden>Write a summary of the conversation before saving.</span>
+        </div>
+        <div class="field">
+          <label for="rvFollow">Next follow-up (optional)</label>
+          <input type="date" id="rvFollow">
+        </div>
+      </div>
+    </div>
+    <footer class="rv-foot">
+      <span class="sub">Review the data and conduct a one-on-one conversation. Once saved, the check-in is locked and appears in Check-In History.</span>
+      <button class="btn primary" type="submit" id="rvSave">Save check-in</button>
+    </footer>
+  </form>
+  </section>
+
+</div>
+  </div>
+</div>
+
+<!-- About this prototype -->
+<dialog id="about" aria-label="What this prototype assumes">
+    <div class="about-in assume">
+      <div class="rv-head"><h2>What this prototype assumes</h2><button type="button" class="btn" id="aboutClose">Close</button></div>
+      <p class="sub">You told me about the 90-day probation, the check-in journey (weeks 1, 2, 4, 6, 8 and 13), the progress review questions, that attendance, meeting expectations and breaks are data, not questions, and that "In the DC" (Y or N) comes from time-clock punches. The rest below is my guess, to be corrected.</p>
+      <ul>
+        <li><b>Every step of the check-in journey uses the same Supervisor progress review form.</b> Each is due on the last day of its week; week 13 is due on day 90.</li>
+        <li><b>The weekly data arrives by itself</b> from the attendance and labor systems: shifts attended, late arrivals, late returns from breaks and lunches, and the result against the ramp goal.</li>
+        <li><b>"Meeting expectations" is worked out from the ramp goal:</b> within 3 points of the week's goal is Yes, up to 12 below is Partly, further below is No.</li>
+        <li><b>Status comes from the latest week of data:</b> a missed shift, two or more late arrivals, three or more late returns from breaks, or partly meeting expectations each raise a flag. One flag is Needs attention; two, or not meeting expectations, is At risk.</li>
+        <li><b>How "In the DC" reads the time-clock punches:</b> punched in and not yet out is Y, including during lunch; anything else is N. Day shift 6:00 AM to 2:30 PM, night shift 6:00 PM to 2:30 AM.</li>
+        <li><b>The choices under "What challenges did the associate express?"</b> are my guess, apart from "None reported".</li>
+        <li><b>The weekly ramp goal is a percentage of the full job standard,</b> climbing from 40% in week 1 to 100% by week 10.</li>
+      </ul>
+    </div>
+</dialog>
+
+<!-- Command palette -->
+<dialog id="pal" class="pal" aria-label="Search">
+  <input id="palQ" type="search" placeholder="Go to a page, site or associate" aria-label="Search pages, sites and associates" autocomplete="off">
+  <div id="palList"></div>
+</dialog>
+<div id="toastHost" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+  // ---------- rules (these become the app's pure logic functions) ----------
+  const PROBATION_DAYS = 90
+  const WEEKS = 13
+  const GOALS = [40, 50, 60, 70, 75, 80, 85, 90, 95, 100, 100, 100, 100] // % of standard, weeks 1-13
+  // The check-in journey: one review at the end of each of these weeks.
+  const JOURNEY = [[1, 'First impressions'], [2, 'Adjustment review'], [4, 'Progress review'], [6, 'Development review'], [8, 'Employee experience'], [13, 'Probation completion']]
+  const REVIEW_DAYS = JOURNEY.map(([w]) => Math.min(w * 7, PROBATION_DAYS)) // the day each review is due
+  const weekOf = (d) => JOURNEY[REVIEW_DAYS.indexOf(d)][0]
+  const stepName = (d) => `Week ${weekOf(d)} \u2014 ${JOURNEY[REVIEW_DAYS.indexOf(d)][1]}`
+  const checkinName = (d) => `Week ${weekOf(d)} check-in`
+  const PROGRESS = ['Exceeding expectations', 'Progressing as expected', 'Needs additional support']
+  const CHALLENGES = ['None reported', 'Pace of the work', 'Physical demands', 'Equipment or systems', 'Schedule or attendance', 'Training gaps', 'Team or supervisor', 'Other']
+
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
+  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const fmtFull = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const fromIso = (s) => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]) }
+  const dayOf = (h) => Math.min(PROBATION_DAYS, Math.round((today - h.start) / 864e5) + 1)
+  const fullWeeks = (h) => Math.min(WEEKS, Math.floor((dayOf(h) - 1) / 7))
+  const currentWeek = (h) => Math.min(WEEKS, fullWeeks(h) + 1)
+  // progress reviews
+  const dueDate = (h, day) => addDays(h.start, day - 1)
+  const nextReview = (h) => REVIEW_DAYS.find((d) => !h.reviews[d]) ?? null
+  const isOverdue = (h) => { const d = nextReview(h); return d !== null && dueDate(h, d) < today }
+  /** Check-ins a supervisor should hold now: overdue, or due within the next 7 days. */
+  const isDueSoon = (h) => { const d = nextReview(h); return d !== null && (dueDate(h, d) - today) / 864e5 <= 6 }
+  // weekly data: one row per finished week, straight from the systems
+  const lastWeek = (h) => h.weeks.length ? h.weeks[h.weeks.length - 1] : null
+  const expectOf = (actual, goal) => (actual - goal >= -3 ? 'Yes' : actual - goal >= -12 ? 'Partly' : 'No')
+  function statusOf(h) {
+    const w = lastWeek(h)
+    if (!w) return { key: 'new', label: 'First week', tone: 'calm' }
+    const score = (w.missed >= 1 || w.late >= 2 ? 1 : 0) + (w.breaksLate >= 3 ? 1 : 0) + (w.expect === 'No' ? 2 : w.expect === 'Partly' ? 1 : 0)
+    if (score === 0) return { key: 'on', label: 'On track', tone: 'ok' }
+    if (score === 1) return { key: 'attn', label: 'Needs attention', tone: 'warn' }
+    return { key: 'risk', label: 'At risk', tone: 'risk' }
+  }
+  /** Why an associate is not on track, from their latest week of data. */
+  function reasons(h) {
+    const w = lastWeek(h), out = []
+    if (!w) return out
+    if (w.expect === 'No') out.push('Not meeting expectations'); else if (w.expect === 'Partly') out.push('Partly meeting expectations')
+    if (w.missed >= 1) out.push(`Missed ${w.missed} ${w.missed === 1 ? 'shift' : 'shifts'}`)
+    if (w.late >= 2) out.push(`${w.late} late arrivals`)
+    if (w.breaksLate >= 3) out.push(`Late from breaks ${w.breaksLate} times`)
+    return out
+  }
+  function metrics(list) {
+    const weeks = list.map(lastWeek).filter(Boolean)
+    const rated = list.map(statusOf).filter((s) => s.key !== 'new')
+    const sum = (a, f) => a.reduce((t, x) => t + f(x), 0)
+    const sched = sum(weeks, (w) => w.scheduled)
+    return {
+      count: list.length,
+      onTrack: rated.length ? rated.filter((s) => s.key === 'on').length / rated.length : null,
+      atRisk: rated.filter((s) => s.key === 'risk').length,
+      attendance: sched ? sum(weeks, (w) => w.scheduled - w.missed) / sched : null,
+      expect: weeks.length ? weeks.filter((w) => w.expect === 'Yes').length / weeks.length : null,
+      breaks: weeks.length ? weeks.filter((w) => w.breaksLate < 3).length / weeks.length : null,
+      overdue: list.filter(isOverdue).length,
+      // milestone reviews: done, out of those whose day has arrived
+      reviewsDone: sum(list, (h) => Object.keys(h.reviews).length),
+      reviewsDue: sum(list, (h) => Math.max(Object.keys(h.reviews).length, REVIEW_DAYS.filter((d) => dueDate(h, d) <= today).length)),
+    }
+  }
+  // In the DC: Y or N, from today's time-clock punches (badge in, break out/in, badge out).
+  // Day shift 6:00 AM to 2:30 PM, night shift 6:00 PM to 2:30 AM, 30-minute lunch three to five and a half hours in.
+  const SHIFT_START = { 'Day shift': 6 * 60, 'Night shift': 18 * 60 }, SHIFT_LEN = 510
+  const clock = (min) => { const m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+  function presence(h, now = new Date()) {
+    const r = rng(h.id * 977 + today.getDate()), start = SHIFT_START[h.shift]
+    let m = now.getHours() * 60 + now.getMinutes()
+    if (h.shift === 'Night shift' && m < start - 120) m += 1440 // after midnight, still the same night's shift
+    const absent = r() < 0.07, punchIn = start - 12 + Math.floor(r() * 16), lunch = start + 180 + Math.floor(r() * 150)
+    const punchOut = start + SHIFT_LEN + Math.floor(r() * 8)
+    if (m < start - 30 || m > punchOut) return { key: 'out', label: 'N', tone: 'calm', why: m > punchOut ? `Badged out ${clock(punchOut)}` : `Shift starts ${clock(start)}` }
+    if (absent) return { key: 'out', label: 'N', tone: 'calm', why: `Scheduled from ${clock(start)}, no badge-in yet` }
+    if (m < punchIn) return { key: 'out', label: 'N', tone: 'calm', why: `Shift starts ${clock(start)}` }
+    return { key: 'in', label: 'Y', tone: 'ok', why: `Badged in ${clock(punchIn)}` }
+  }
+  const pct = (v) => (v === null ? '–' : Math.round(v * 100) + '%')
+  const breaksText = (w) => (w.breaksLate === 0 ? 'On time' : `${w.breaksLate} late ${w.breaksLate === 1 ? 'return' : 'returns'}`)
+  const breaksTone = (w) => (w.breaksLate === 0 ? 'ok' : w.breaksLate < 3 ? 'calm' : 'risk')
+  const EXPECT_TONE = { Yes: 'ok', Partly: 'warn', No: 'risk' }
+  const EXPECT_TEXT = { Yes: 'On goal', Partly: 'Slightly below goal', No: 'Below goal' }
+  const PROGRESS_TONE = { 'Exceeding expectations': 'ok', 'Progressing as expected': 'ok', 'Needs additional support': 'warn' }
+  const FEEL_TONE = { Positive: 'ok', 'Still adjusting': 'calm', 'Concerns expressed': 'risk', 'Not yet discussed': 'calm' }
+
+  // ---------- illustrative data: 17 sites, generated the same way on every load ----------
+  function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+  const SITE_NAMES = ['Ashbrook', 'Briar Glen', 'Cedar Hollow', 'Dunmore', 'Eastfield', 'Fox Run', 'Granite Bay', 'Harlow', 'Ironwood', 'Juniper Flats', 'Kingsley', 'Larkspur', 'Maple Ridge', 'Northgate', 'Oakhaven', 'Pine Bluff', 'Quarry Point']
+  const FIRST = ['Aaliyah', 'Marcus', 'Jun', 'Renee', 'Devon', 'Sofia', 'Tariq', 'Hannah', 'Luis', 'Imani', 'Viktor', 'Grace', 'Omar', 'Priya', 'Caleb', 'Mei', 'Andre', 'Nadia', 'Tomas', 'Keisha', 'Ethan', 'Leila', 'Darius', 'Ana']
+  const LAST = ['Brooks', 'Lindqvist', 'Park', 'Castillo', 'Achebe', 'Marino', 'Haddad', 'Kowalski', 'Ferreira', 'Clarke', 'Nowak', 'Otieno', 'Reyes', 'Nair', 'Sullivan', 'Tanaka', 'Mbeki', 'Petrov', 'Alvarez', 'Hughes', 'Okafor', 'Jensen', 'Rahman', 'Dubois']
+  const HOME_FAS = ['Selection', 'Loading', 'Receiving', 'Putaway', 'Replenishment', 'Shipping'] // home functional area
+  const SUPERVISORS = ['Sam Rivera', 'Dana Whitfield', 'Chris Okoye']
+  const SUMMARIES = {
+    'Exceeding expectations': ['Ahead of the ramp goal and helping others on the line. Agreed to start cross-training next week.', 'Strong start. Asked about a second functional area; will revisit at the next review.'],
+    'Progressing as expected': ['On pace with the ramp goal. Comfortable with the equipment checks. No support needed for now.', 'Steady progress. Talked through the scanner exceptions; will shadow a trainer for one shift.', 'Meeting the goal most days. Agreed to keep the current assignment for two more weeks.'],
+    'Needs additional support': ['Below the ramp goal for the period. Agreed a daily target and paired with a trainer for three shifts.', 'Pace drops in the second half of the shift. Extra coaching booked; follow up in one week.', 'Late returns from lunch discussed. Reviewed the break schedule and what probation requires.'],
+  }
+  const hires = []
+  const sites = SITE_NAMES.map((name, i) => {
+    const r = rng(i * 131 + 7), pick = (a) => a[Math.floor(r() * a.length)]
+    const site = { id: i + 1, name, hires: [] }
+    const bias = Math.round((r() - 0.3) * 16)
+    const n = 4 + Math.floor(r() * 11)
+    for (let k = 0; k < n; k++) {
+      const h = {
+        id: hires.length + 1, siteId: site.id, name: pick(FIRST) + ' ' + pick(LAST), fa: pick(HOME_FAS),
+        shift: r() < 0.6 ? 'Day shift' : 'Night shift', supervisor: pick(SUPERVISORS),
+        start: addDays(today, -Math.floor(r() * 89)), actual: [], weeks: [], reviews: {},
+      }
+      const offset = bias + (r() - 0.5) * 20, rough = offset < -8, count = fullWeeks(h)
+      for (let w = 1; w <= count; w++) {
+        const a = Math.max(15, Math.round(GOALS[w - 1] + offset + (r() - 0.5) * 7)); h.actual.push(a)
+        const x = r() + (rough ? 0.25 : 0)
+        h.weeks.push({
+          week: w, scheduled: 5, missed: r() < (rough ? 0.3 : 0.07) ? 1 : 0, late: r() < (rough ? 0.4 : 0.12) ? (r() < 0.4 ? 2 : 1) : 0,
+          breaksLate: x < 0.6 ? 0 : x < 0.8 ? 1 : x < 0.92 ? 2 : 3 + Math.floor(r() * 3), actual: a, goal: GOALS[w - 1], expect: expectOf(a, GOALS[w - 1]),
+        })
+      }
+      const reached = REVIEW_DAYS.filter((d) => d <= dayOf(h))
+      reached.slice(0, reached.length - (r() < 0.16 ? 1 : 0)).forEach((d) => {
+        const w = h.weeks[Math.min(count, Math.ceil(d / 7)) - 1], gap = w ? w.actual - w.goal : 0
+        const progress = gap >= 6 ? PROGRESS[0] : gap >= -6 ? PROGRESS[1] : PROGRESS[2]
+        const needs = progress === PROGRESS[2]
+        h.reviews[d] = {
+          date: dueDate(h, d), progress, feeling: needs ? (r() < 0.5 ? 'Still adjusting' : 'Concerns expressed') : r() < 0.7 ? 'Positive' : 'Still adjusting',
+          challenge: needs ? CHALLENGES[1 + Math.floor(r() * 6)] : r() < 0.75 ? CHALLENGES[0] : CHALLENGES[1 + Math.floor(r() * 6)],
+          summary: pick(SUMMARIES[progress]), followUp: needs ? addDays(dueDate(h, d), 7) : null, by: h.supervisor,
+        }
+      })
+      site.hires.push(h); hires.push(h)
+    }
+    return site
+  })
+  const siteById = (id) => sites.find((s) => s.id === id)
+  const hireById = (id) => hires.find((h) => h.id === id)
+  const tiles = (pairs) => pairs.map(([n, l]) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`).join('')
+  const meter = (v) => v === null ? '–' : `<span class="meter"><span class="num">${pct(v)}</span><span class="bar"><i style="width:${Math.round(v * 100)}%"></i></span></span>`
+  function donut(m) {
+    const share = m.reviewsDue ? m.reviewsDone / m.reviewsDue : null, R = 40, C = 2 * Math.PI * R, left = m.reviewsDue - m.reviewsDone
+    return `<div class="tile donut">
+      <svg viewBox="0 0 100 100" width="76" height="76" role="img" aria-label="${share === null ? 'No check-ins due yet' : pct(share) + ' of check-ins completed'}">
+        <circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--sunken)" stroke-width="10"/>
+        ${share ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--red)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(share * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}
+        <text x="50" y="57" text-anchor="middle">${pct(share)}</text>
+      </svg>
+      <div><h3>Check-ins completed</h3><b>${m.reviewsDone} of ${m.reviewsDue}</b><span>${left} outstanding</span></div>
+    </div>`
+  }
+  const summaryTiles = (m, ring = true) => (ring ? donut(m) : '') + tiles([[m.count, 'New hires'], [pct(m.onTrack), 'On track'], [pct(m.attendance), 'Attendance'], [pct(m.expect), 'Expectations met'], [pct(m.breaks), 'On-time breaks']])
+  function show(d) { if (d.showModal) d.showModal(); else d.setAttribute('open', '') }
+
+  // ---------- home: greeting, shortcuts, distribution centers, priorities, upcoming check-ins ----------
+  const HI = {
+    check: SVG0('M6 4.5h12V21H6zM9.5 3h5v3h-5zM9 13l2 2 4-4'),
+    hist: SVG0('M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4.5h4.5M12 7.5V12l3 2'),
+    dc: SVG0('M3 20V9l9-5 9 5v11M7 20v-7h10v7M7 16h10'),
+    target: SVG0('M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1M13 11l7-7M17 4h3v3'),
+    warn: SVG0('M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.1'),
+    cal: SVG0('M4 6.5h16V20H4zM4 10.5h16M8 4v4M16 4v4'),
+    people: SVG0('M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 20a6 6 0 0 1 12 0M17 5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6'),
+    bldg: SVG0('M3 20V9l9-5 9 5v11ZM8 20v-6h8v6M8 17h8'),
+  }
+  // The banner conveyor moves; it stands still for people who ask their device to reduce motion.
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const heroMotion = () => { const a = $('heroArt'); if (a?.pauseAnimations) still.matches ? a.pauseAnimations() : a.unpauseAnimations() }
+  heroMotion(); still.addEventListener?.('change', heroMotion)
+  function SVG0(d) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>` }
+  $('qiPeople').innerHTML = HI.people; $('qiCheck').innerHTML = HI.check; $('qiHist').innerHTML = HI.hist
+  $('qiDc').innerHTML = HI.dc; $('qiTarget').innerHTML = HI.target; $('qiCal').innerHTML = HI.cal
+  const dueCount = (list) => list.filter((h) => isDueSoon(h) && !isOverdue(h)).length
+  const COLS = [
+    ['name', 'Distribution center', (s) => s.name], ['count', 'New hires', (s) => s.hires.length],
+    ['due', 'Check-ins due', (s) => dueCount(s.hires)], ['overdue', 'Overdue', (s) => s.hires.filter(isOverdue).length],
+  ]
+  const home = { q: '', sort: 'name', dir: 1, page: 0, size: 8 }
+  const ME = 'Sam Rivera'
+  function renderHome() {
+    const hr = new Date().getHours(), part = hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'
+    $('hGreet').textContent = `Good ${part}, ${ME.split(' ')[0]}`
+    $('homeSub').textContent = `Manage new-hire development and engagement across ${sites.length} distribution centers.`
+    // priorities
+    const overdue = hires.filter(isOverdue).length, due = dueCount(hires), week1 = hires.filter((h) => currentWeek(h) === 1).length
+    $('prio').innerHTML = [
+      ['associates-overdue', HI.warn, overdue, 'Overdue check-ins', overdue > 0, ''],
+      ['associates-due', HI.cal, due, 'Check-ins due this week', false, ''],
+      ['associates', HI.people, week1, 'New hires in their first week', false, '1'],
+    ].map(([hash, ic, n, l, hot, wk]) => `<li><a href="#${hash}"${hot ? ' class="hot"' : ''}${wk ? ` data-week="${wk}"` : ''}>${ic}<b>${n}</b><span>${l}</span><i aria-hidden="true">›</i></a></li>`).join('')
+    // upcoming check-ins in the next 14 days, by journey step
+    const soon = {}
+    hires.forEach((h) => { const d = nextReview(h); if (d === null) return; const days = (dueDate(h, d) - today) / 864e5; if (days >= 0 && days <= 14) soon[d] = (soon[d] || 0) + 1 })
+    const steps = REVIEW_DAYS.filter((d) => soon[d])
+    $('miles').innerHTML = steps.length ? steps.map((d) => `<li><div><b>${checkinName(d)}</b><span>${JOURNEY[REVIEW_DAYS.indexOf(d)][1]}</span></div><em title="${soon[d]} associates">${soon[d]}</em></li>`).join('')
+      : '<li><div><b>Nothing due</b><span>in the next 14 days</span></div></li>'
+    renderDcs()
+  }
+  function renderDcs() {
+    const center = (k) => k !== 'name'
+    $('siteHead').innerHTML = COLS.map(([k, l]) => `<th scope="col"${center(k) ? ' class="c"' : ''} aria-sort="${home.sort === k ? (home.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sort" data-sort="${k}">${l}<span aria-hidden="true">${home.sort === k ? (home.dir > 0 ? ' ↑' : ' ↓') : ' ↕'}</span></button></th>`).join('') + '<th class="go"><span class="vh">Open</span></th>'
+    const q = home.q.trim().toLowerCase(), get = COLS.find((c) => c[0] === home.sort)[2]
+    const list = sites.filter((s) => !q || s.name.toLowerCase().includes(q))
+    list.sort((a, b) => { const x = get(a), y = get(b); return (x === y ? a.name.localeCompare(b.name) : x < y ? -1 : 1) * (x === y ? 1 : home.dir) })
+    const pages = Math.max(1, Math.ceil(list.length / home.size)); home.page = Math.min(home.page, pages - 1)
+    const from = home.page * home.size, shown = list.slice(from, from + home.size)
+    $('siteRows').innerHTML = shown.map((s) => { const n = s.hires.filter(isOverdue).length
+      return `<tr tabindex="0" data-id="${s.id}" aria-label="Open ${esc(s.name)}">
+      <td class="dcn">${HI.bldg}${esc(s.name)}</td><td class="c num">${s.hires.length}</td><td class="c num">${dueCount(s.hires)}</td>
+      <td class="c"><span class="pill${n ? '' : ' zero'}">${n}</span></td><td class="go" aria-hidden="true">›</td></tr>` }).join('')
+    $('siteNone').hidden = list.length > 0
+    $('dcCount').textContent = list.length ? `Showing ${from + 1}–${from + shown.length} of ${list.length} distribution centers` : ''
+    $('dcPager').innerHTML = pages < 2 ? '' : `<button type="button" data-page="${home.page - 1}" aria-label="Previous page"${home.page ? '' : ' disabled'}>‹</button>` +
+      Array.from({ length: pages }, (_, i) => `<button type="button" data-page="${i}"${i === home.page ? ' aria-current="page"' : ''}>${i + 1}</button>`).join('') +
+      `<button type="button" data-page="${home.page + 1}" aria-label="Next page"${home.page < pages - 1 ? '' : ' disabled'}>›</button>`
+  }
+  // As many rows per page as fit the panel, so the page never scrolls.
+  function fitDcs() {
+    const body = $('dcBody'), head = $('siteHead'), row = $('siteRows').rows[0]
+    if (!row || $('home').hidden || getComputedStyle(body).overflow !== 'hidden') return
+    const n = Math.max(3, Math.floor((body.clientHeight - head.offsetHeight - 2) / row.offsetHeight))
+    if (n !== home.size) { home.size = n; renderDcs() }
+  }
+  new ResizeObserver(fitDcs).observe($('dcBody'))
+  $('dcPager').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (!b || b.disabled) return; home.page = Number(b.dataset.page); renderDcs() })
+  $('prio').addEventListener('click', (e) => { const a = e.target.closest('[data-week]'); if (a) { state.week = a.dataset.week; state.site = null } })
+  $('siteHead').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sort]'); if (!b) return
+    if (home.sort === b.dataset.sort) home.dir = -home.dir; else { home.sort = b.dataset.sort; home.dir = b.dataset.sort === 'name' ? 1 : -1 }
+    home.page = 0; renderDcs(); $('siteHead').querySelector(`[data-sort="${home.sort}"]`).focus()
+  })
+  $('siteQ').addEventListener('input', (e) => { home.q = e.target.value; home.page = 0; renderDcs() })
+  const openSite = (e) => { if (e.type === 'keydown' && e.key !== 'Enter') return; const tr = e.target.closest('tr[data-id]'); if (tr) go('site-' + tr.dataset.id) }
+  $('siteRows').addEventListener('click', openSite); $('siteRows').addEventListener('keydown', openSite)
+
+  // ---------- associates list: one site's people, or everyone ----------
+  const allSite = { id: 0, name: 'All sites', hires }
+  const listSite = (id) => (id === 0 ? allSite : siteById(id))
+  const state = { site: null, tab: 'all', q: '', where: 'all', week: 'all', fa: 'all', shift: 'all', sort: 'name', dir: 1 }
+  // The check-in status filter is part of the link (#associates-todo), so the Check-ins menu item can open it.
+  const CK_KEYS = ['all', 'todo', 'due', 'overdue', 'done', 'upcoming']
+  const listHash = (site, tab) => (site.id === 0 ? 'associates' : `site-${site.id}`) + (tab && tab !== 'all' ? `-${tab}` : '')
+  const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+  const IC = {
+    people: SVG('M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 20a6 6 0 0 1 12 0M17 5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6'),
+    cal: SVG('M4 6.5h16V20H4zM4 10.5h16M8 4v4M16 4v4'),
+    warn: SVG('M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.1'),
+    check: SVG('M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12.4l2.8 2.8L16 10'),
+  }
+  /** Where an associate's check-ins stand today. */
+  function ckStatus(h) {
+    const d = nextReview(h)
+    if (isOverdue(h)) return { key: 'overdue', label: 'Overdue', tone: 'risk', icon: IC.warn, why: `${checkinName(d)} overdue since ${fmt(dueDate(h, d))}` }
+    if (isDueSoon(h)) return { key: 'due', label: 'Due this week', tone: 'warn', icon: IC.cal, why: `${checkinName(d)} due ${fmt(dueDate(h, d))}` }
+    if (Object.keys(h.reviews).length) return { key: 'done', label: 'Completed', tone: 'ok', icon: IC.check, why: d === null ? 'All check-ins completed' : `Up to date. ${checkinName(d)} on ${fmt(dueDate(h, d))}` }
+    return { key: 'upcoming', label: 'Upcoming', tone: 'calm', icon: IC.cal, why: `${checkinName(d)} on ${fmt(dueDate(h, d))}` }
+  }
+  // Row numbers: attendance over all weeks, the latest week's performance and goal, and the change against goal since week 1.
+  const attendanceOf = (h) => { const t = h.weeks.reduce((a, w) => a + w.scheduled, 0); return t ? h.weeks.reduce((a, w) => a + w.scheduled - w.missed, 0) / t : null }
+  const trendOf = (h) => h.weeks.length < 2 ? null : (lastWeek(h).actual - lastWeek(h).goal) - (h.weeks[0].actual - h.weeks[0].goal)
+  const CK_ORDER = { overdue: 0, due: 1, upcoming: 2, done: 3 }
+  const COLS2 = [
+    ['name', 'Associate', (h) => h.name], ['site', 'Site', (h) => siteById(h.siteId).name], ['week', 'Week', (h) => currentWeek(h)],
+    ['att', 'Attendance', attendanceOf], ['perf', 'Performance', (h) => lastWeek(h)?.actual ?? null], ['goal', 'Goal', (h) => lastWeek(h)?.goal ?? null],
+    ['trend', 'Trend', trendOf], ['indc', 'In the DC', (h) => presence(h).label], ['ck', 'Check-in status', (h) => CK_ORDER[ckStatus(h).key]],
+  ]
+  const crumbs = (parts) => parts.map(([label, hash], i) => (hash ? `<a href="#${hash}">${esc(label)}</a>` : `<span aria-current="page">${esc(label)}</span>`) + (i < parts.length - 1 ? '<i aria-hidden="true">/</i>' : '')).join('')
+  function renderSite(site, tab) {
+    if (state.site !== site) { state.site = site; state.q = ''; $('q').value = '' }
+    state.tab = CK_KEYS.includes(tab) ? tab : 'all'
+    const all = site.id === 0, people = site.hires
+    $('sName').textContent = 'My Associates'
+    $('sSub').textContent = `New hires in their 13-week probation${all ? '' : ` at ${site.name}`}. Review progress, conduct check-ins and see details.`
+    // tiles
+    const st = people.map(ckStatus), n = (k) => st.filter((x) => x.key === k).length, late = n('overdue'), upToDate = people.length - late
+    const base = (t) => listHash(site, t)
+    $('siteTiles').innerHTML =
+      `<div class="ktile"><span class="ic">${IC.people}</span><div><span>Active new hires</span><b>${people.length}</b></div></div>` +
+      `<a class="ktile due" href="#${base('due')}"><span class="ic">${IC.cal}</span><div><span>Check-ins due this week</span><b>${n('due')}</b></div></a>` +
+      `<a class="ktile late" href="#${base('overdue')}"><span class="ic">${IC.warn}</span><div><span>Overdue check-ins</span><b>${late}</b></div></a>` +
+      `<div class="ktile done" title="Associates with no overdue check-in"><span class="ic">${IC.check}</span><div><span>Check-in completion</span><b>${people.length ? Math.round(upToDate / people.length * 100) : 0}%</b><small>${upToDate} of ${people.length}</small></div></div>`
+    // filters
+    $('siteSel').innerHTML = `<option value="0">All sites</option>` + sites.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')
+    $('siteSel').value = String(site.id)
+    $('ckSel').value = state.tab
+    $('weekSel').innerHTML = `<option value="all">Week: All</option>` + Array.from({ length: WEEKS }, (_, i) => `<option value="${i + 1}">Week ${i + 1}</option>`).join('')
+    $('weekSel').value = state.week
+    $('faSel').innerHTML = `<option value="all">Work type: All</option>` + HOME_FAS.map((x) => `<option>${x}</option>`).join('')
+    $('faSel').value = state.fa
+    $('shiftSel').value = state.shift; $('whereSel').value = state.where
+    const filtered = state.tab !== 'all' || state.week !== 'all' || state.fa !== 'all' || state.shift !== 'all' || state.where !== 'all' || state.q.trim()
+    $('resetF').hidden = !filtered
+    // table
+    const cols = COLS2.filter(([k]) => all || k !== 'site')
+    const center = (k) => !['name', 'site', 'ck'].includes(k)
+    $('rowsHead').innerHTML = cols.map(([k, l]) => `<th scope="col"${center(k) ? ' class="c"' : ''} aria-sort="${state.sort === k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none'}"${k === 'trend' ? ' title="Change in points against goal since week 1"' : ''}><button type="button" class="sort" data-sort="${k}">${l}<span aria-hidden="true">${state.sort === k ? (state.dir > 0 ? ' ↑' : ' ↓') : ''}</span></button></th>`).join('')
+    const q = state.q.trim().toLowerCase(), get = cols.find((c) => c[0] === state.sort)?.[2] || COLS2[0][2]
+    const list = people.filter((h) => (state.tab === 'all' || ckStatus(h).key === state.tab || (state.tab === 'todo' && isDueSoon(h))) && (state.where === 'all' || presence(h).key === state.where) &&
+      (state.week === 'all' || currentWeek(h) === Number(state.week)) && (state.fa === 'all' || h.fa === state.fa) && (state.shift === 'all' || h.shift === state.shift) &&
+      (!q || h.name.toLowerCase().includes(q)))
+    list.sort((a, b) => { const x = get(a), y = get(b); return (x === y ? a.name.localeCompare(b.name) * state.dir : x === null ? 1 : y === null ? -1 : x < y ? -1 : 1) * state.dir })
+    $('rows').innerHTML = list.map((h) => {
+      const w = lastWeek(h), att = attendanceOf(h), tr = trendOf(h), c = ckStatus(h), now = presence(h)
+      const trend = tr === null ? '<span class="dim">–</span>' : tr > 0 ? `<span class="trend up">▲ +${tr} pts</span>` : tr < 0 ? `<span class="trend down">▼ −${-tr} pts</span>` : '<span class="trend flat">0 pts</span>'
+      return `<tr tabindex="0" data-id="${h.id}" aria-label="Open ${esc(h.name)}">
+        <td class="who"><span class="av" aria-hidden="true">${h.name.split(' ').map((p) => p[0]).join('')}</span><b>${esc(h.name)}</b></td>${all ? `<td>${esc(siteById(h.siteId).name)}</td>` : ''}
+        <td class="c num">${currentWeek(h)} of ${WEEKS}</td>
+        <td class="c num">${att === null ? '<span class="dim">–</span>' : pct(att)}</td>
+        <td class="c num">${w ? w.actual + '%' : '<span class="dim">–</span>'}</td>
+        <td class="c num">${w ? w.goal + '%' : '<span class="dim">–</span>'}</td>
+        <td class="c">${trend}</td>
+        <td class="c"><span class="badge tone-${now.tone}" title="${esc(now.why)}">${now.label}</span></td>
+        <td><span class="ck-badge tone-${c.tone}" title="${esc(c.why)}">${c.icon}${c.label}</span></td></tr>`
+    }).join('')
+    $('none').hidden = list.length > 0
+  }
+  $('rowsHead').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sort]'); if (!b) return
+    if (state.sort === b.dataset.sort) state.dir = -state.dir; else { state.sort = b.dataset.sort; state.dir = ['name', 'site'].includes(b.dataset.sort) ? 1 : -1 }
+    renderSite(state.site, state.tab); $('rowsHead').querySelector(`[data-sort="${state.sort}"]`).focus()
+  })
+  const refilter = () => renderSite(state.site, state.tab)
+  $('q').addEventListener('input', (e) => { state.q = e.target.value; refilter() })
+  $('whereSel').addEventListener('change', (e) => { state.where = e.target.value; refilter() })
+  $('weekSel').addEventListener('change', (e) => { state.week = e.target.value; refilter() })
+  $('faSel').addEventListener('change', (e) => { state.fa = e.target.value; refilter() })
+  $('shiftSel').addEventListener('change', (e) => { state.shift = e.target.value; refilter() })
+  $('ckSel').addEventListener('change', (e) => go(listHash(state.site, e.target.value)))
+  $('siteSel').addEventListener('change', (e) => go(listHash(listSite(Number(e.target.value)), state.tab)))
+  const resetFilters = () => { Object.assign(state, { q: '', where: 'all', week: 'all', fa: 'all', shift: 'all' }); $('q').value = ''; go(listHash(state.site, 'all')) }
+  $('resetF').addEventListener('click', resetFilters); $('resetF2').addEventListener('click', resetFilters)
+
+  // ---------- shared pieces of an associate's data ----------
+  const fact = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`
+  const weekFacts = (w) => fact('Attendance', `${w.scheduled - w.missed} of ${w.scheduled} shifts${w.late ? `, ${w.late} late` : ''}`) +
+    fact('Performance', `<span class="badge tone-${EXPECT_TONE[w.expect]}">${EXPECT_TEXT[w.expect]}</span> <span class="dim">${w.actual}% vs. ${w.goal}% goal</span>`) +
+    fact('Breaks and lunches', `<span class="badge tone-${breaksTone(w)}">${breaksText(w)}</span>`)
+  // Selecting an associate opens their Associate 360 page (#hire-14).
+  const openRow = (e) => {
+    if (e.type === 'keydown' && e.key !== 'Enter') return
+    const tr = e.target.closest('tr[data-id]'); if (tr) go(`hire-${tr.dataset.id}`)
+  }
+  $('rows').addEventListener('click', openRow); $('rows').addEventListener('keydown', openRow)
+
+  // ---------- person ----------
+  let current = null
+  /** Where one journey step stands: done, late (overdue), due (this week) or later. */
+  function stepKind(h, d) {
+    if (h.reviews[d]) return 'done'
+    if (d !== nextReview(h)) return 'later'
+    const due = dueDate(h, d)
+    return due < today ? 'late' : (due - today) / 864e5 <= 6 ? 'due' : 'later'
+  }
+  const KIND_LABEL = { done: 'Completed', due: 'Due now', late: 'Overdue', later: 'Upcoming' }
+  const ISV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+  const PI = {
+    cal: ISV('M4 6.5h16V20H4zM4 10.5h16M8 4v4M16 4v4'), person: ISV('M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 20a8 8 0 0 1 16 0'),
+    layers: ISV('M12 4 3 8.5l9 4.5 9-4.5zM3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5'), bars: ISV('M5 20V13M10 20V9M15 20V5M20 20v-8'),
+    cup: ISV('M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M11 3.5v2.5'),
+    check: ISV('M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12.4l2.8 2.8L16 10'), ring: ISV('M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16'),
+    warn: ISV('M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.1'),
+  }
+  let jSel = null // the journey week whose details show under the chips (a review day)
+  function renderTrack(h) {
+    const next = nextReview(h)
+    if (jSel === null || !REVIEW_DAYS.includes(jSel)) jSel = next ?? REVIEW_DAYS[REVIEW_DAYS.length - 1]
+    $('track').innerHTML = REVIEW_DAYS.map((c) => {
+      const kind = stepKind(h, c), icon = kind === 'done' ? PI.check : kind === 'due' ? PI.cal : kind === 'late' ? PI.warn : PI.ring
+      return `<li class="${kind}"><button type="button" data-step="${c}" aria-pressed="${jSel === c}" aria-controls="jDetail">${icon}<span><b>Week ${weekOf(c)}</b><small>${KIND_LABEL[kind]}</small></span></button></li>`
+    }).join('')
+    // details of the selected week
+    const d = jSel, kind = stepKind(h, d), due = dueDate(h, d), c = h.reviews[d], title = `<b>${stepName(d)}</b>`
+    let body
+    if (c) body = `<div class="jd-text">${title}<span>Completed ${fmtFull(c.date)} by ${esc(c.by)}</span>
+        <dl class="rows2">${fact('Progress', `<span class="badge tone-${PROGRESS_TONE[c.progress]}">${esc(c.progress)}</span>`)}${fact('Job sentiment', `<span class="badge tone-${FEEL_TONE[c.feeling]}">${esc(c.feeling)}</span>`)}${fact('Key challenge', esc(c.challenge))}${fact('Summary', esc(c.summary))}${c.followUp ? fact('Next follow-up', fmt(c.followUp)) : ''}</dl></div>`
+    else if (d === next) body = `<div class="jd-text">${title}<span>${kind === 'late' ? `Overdue since ${fmtFull(due)}` : kind === 'due' ? `Due ${fmtFull(due)}` : `Due ${fmtFull(due)}, ${Math.round((due - today) / 864e5)} days from now. You can start it early.`}</span></div>
+        <button type="button" class="btn${kind === 'later' ? '' : ' primary'}" data-go-checkin>${kind === 'later' ? 'Start check-in early' : 'Start check-in'}</button>`
+    else body = `<div class="jd-text">${title}<span>Upcoming, due ${fmtFull(due)}. It opens once the ${checkinName(next)} is saved, because check-ins are done in order.</span></div>`
+    $('jDetail').className = 'jdetail ' + kind
+    $('jDetail').innerHTML = body
+  }
+  $('track').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-step]'); if (!b) return
+    jSel = Number(b.dataset.step); renderTrack(current)
+    $('track').querySelector(`[data-step="${jSel}"]`).focus()
+  })
+  $('jDetail').addEventListener('click', (e) => { if (e.target.closest('[data-go-checkin]')) go(`hire-${current.id}-checkin`) })
+  $('pCheckin').addEventListener('click', () => go(`hire-${current.id}-checkin`))
+  $('pHist').addEventListener('click', () => go(ptab === 'history' ? `hire-${current.id}` : `hire-${current.id}-history`))
+  function renderChart(h) {
+    const W = 720, H = 230, L = 46, R = 70, T = 18, B = 34, n = h.actual.length
+    const x = (w) => L + ((w - 1) / (WEEKS - 1)) * (W - L - R), y = (v) => T + (1 - v / 120) * (H - T - B)
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of weekly actual performance against the ramp goal. The same numbers are in the table below.">`
+    const cw = currentWeek(h)
+    if (n < WEEKS) s += `<rect x="${x(cw) - 16}" y="${T}" width="32" height="${H - T - B}" fill="var(--sunken)" rx="4"/><text x="${x(cw)}" y="${T - 5}" text-anchor="middle">This week</text>`
+    for (let v = 0; v <= 120; v += 20) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`
+    for (let w = 1; w <= WEEKS; w++) s += `<text x="${x(w)}" y="${H - B + 18}" text-anchor="middle">${w}</text>`
+    s += `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">Week of employment</text>`
+    s += `<polyline points="${GOALS.map((g, i) => `${x(i + 1)},${y(g)}`).join(' ')}" fill="none" stroke="var(--goal)" stroke-width="2" stroke-dasharray="6 5"/>`
+    s += `<text class="lbl" x="${x(WEEKS) + 8}" y="${y(GOALS[WEEKS - 1]) + 4}">Goal</text>`
+    if (n) {
+      if (n > 1) s += `<polyline points="${h.actual.map((v, i) => `${x(i + 1)},${y(Math.min(v, 120))}`).join(' ')}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+      h.actual.forEach((v, i) => { s += `<circle cx="${x(i + 1)}" cy="${y(Math.min(v, 120))}" r="4.5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>` })
+      const lv = h.actual[n - 1], below = lv < GOALS[n - 1]
+      if (n < WEEKS - 1) s += `<text class="lbl" x="${x(n) + 9}" y="${y(Math.min(lv, 120)) + (below ? 18 : -9)}">Actual ${lv}%</text>`
+    } else s += `<text x="${(L + W - R) / 2}" y="${y(18)}" text-anchor="middle">No full week yet. The first result appears after week 1.</text>`
+    s += `<line id="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div>`
+    const box = $('chart'); box.innerHTML = s
+    const svg = box.querySelector('svg'), cross = $('cross'), tip = $('tip')
+    svg.onmousemove = (e) => {
+      const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W
+      const w = Math.max(1, Math.min(WEEKS, Math.round((px - L) / (W - L - R) * (WEEKS - 1)) + 1))
+      cross.setAttribute('x1', x(w)); cross.setAttribute('x2', x(w)); cross.setAttribute('visibility', 'visible')
+      const a = h.actual[w - 1], g = GOALS[w - 1]
+      tip.innerHTML = `<b>Week ${w}</b><br>Goal ${g}%` + (a === undefined ? '<br>No result yet' : `<br>Actual ${a}%` + (a === g ? ' (on goal)' : ` (${Math.abs(a - g)} ${a < g ? 'below' : 'above'})`))
+      tip.hidden = false
+      tip.style.left = Math.max(70, Math.min(r.width - 70, x(w) / W * r.width)) + 'px'
+      tip.style.top = (y(Math.min(120, Math.max(a === undefined ? g : a, g))) / H * r.height - 10) + 'px'
+    }
+    svg.onmouseleave = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true }
+    $('weekTable').innerHTML = `<table class="weeks"><thead><tr><th scope="col">Week</th><th scope="col">Goal</th><th scope="col">Actual</th><th scope="col">Difference</th></tr></thead><tbody>` +
+      GOALS.map((g, i) => { const a = h.actual[i]; return `<tr><td>Week ${i + 1}</td><td>${g}%</td><td>${a === undefined ? '' : a + '%'}</td><td>${a === undefined ? '' : (a - g > 0 ? '+' : '') + (a - g)}</td></tr>` }).join('') + '</tbody></table>'
+  }
+  const ICON = {
+    done: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.8"/></svg>',
+    due: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    later: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="solid"/></svg>',
+  }
+  let openStep = null // the completed step whose answers are showing
+  function renderReviews(h) {
+    const next = nextReview(h), done = Object.keys(h.reviews).length
+    $('reviews').innerHTML = REVIEW_DAYS.map((d) => {
+      const c = h.reviews[d], due = dueDate(h, d)
+      const kind = stepKind(h, d)
+      const line = c ? `Completed ${fmt(c.date)}` : kind === 'late' ? `Overdue since ${fmt(due)}` : kind === 'due' ? (due - today === 0 ? 'Due today' : 'Due this week') : `Upcoming, ${fmt(due)}`
+      const action = c ? `<button type="button" class="linkbtn" data-view="${d}" aria-expanded="${openStep === d}">${openStep === d ? 'Hide' : 'View'}</button>`
+        : d === next ? `<button type="button" class="btn${kind === 'later' ? '' : ' primary'}" data-review="${d}">${kind === 'later' ? 'Start early' : 'Start check-in'}</button>` : ''
+      const detail = c && openStep === d ? `<dl class="facts answers">${fact('Progress', `<span class="badge tone-${PROGRESS_TONE[c.progress]}">${esc(c.progress)}</span>`)}${fact('Feels about the job', esc(c.feeling))}${fact('Challenges', esc(c.challenge))}${fact('Summary', esc(c.summary))}${c.followUp ? fact('Next follow-up', fmt(c.followUp)) : ''}${fact('Reviewed by', esc(c.by))}</dl>` : ''
+      return `<li class="step ${kind}"><span class="ico">${ICON[kind === 'late' ? 'due' : kind]}</span><div class="body"><b>${stepName(d)}</b><span>${line}</span>${detail}</div>${action}</li>`
+    }).join('')
+    $('pRevSub').textContent = next === null ? `All ${REVIEW_DAYS.length} check-ins are completed.` : `${done} of ${REVIEW_DAYS.length} check-ins completed.`
+  }
+  $('reviews').addEventListener('click', (e) => {
+    const v = e.target.closest('[data-view]'), r = e.target.closest('[data-review]')
+    if (v) { const d = Number(v.dataset.view); openStep = openStep === d ? null : d; renderReviews(current) }
+    if (r) go(`hire-${current.id}-checkin`)
+  })
+  /** The completed check-ins, most recent first. */
+  const doneReviews = (h) => REVIEW_DAYS.filter((d) => h.reviews[d]).reverse().map((d) => ({ d, ...h.reviews[d] }))
+  function renderPerson(h, tab) {
+    if (current !== h) { openStep = null; jSel = null }
+    current = h; ptab = tab
+    const site = siteById(h.siteId), w = lastWeek(h), next = nextReview(h), c = ckStatus(h), now = presence(h), done = doneReviews(h), last = done[0]
+    const listLink = listHash(state.site || listSite(0), state.tab)
+    $('pCrumbs').innerHTML = crumbs(tab === 'history' ? [['My Associates', listLink], [h.name, `hire-${h.id}`], ['Check-in history']] : [['My Associates', listLink], [h.name]])
+    $('pTitle').textContent = tab === 'history' ? 'Check-in history' : 'Associate 360'
+    $('pMeta').textContent = `${h.name} · ${h.fa} · ${site.name} · ${h.shift}`
+    // header actions
+    const kind = next === null ? null : stepKind(h, next)
+    $('pCheckin').hidden = next === null
+    $('pCheckin').textContent = kind === 'later' ? 'Start check-in early' : 'Start check-in'
+    $('pCheckin').classList.toggle('soft', kind === 'later')
+    $('pCheckin').title = next === null ? '' : `${stepName(next)}, ${kind === 'late' ? 'overdue since' : 'due'} ${fmt(dueDate(h, next))}`
+    $('pHist').textContent = tab === 'history' ? 'Back to Associate 360' : 'View check-in history'
+    $('tab-overview').hidden = tab !== 'overview'; $('tab-history').hidden = tab !== 'history'
+    // key facts
+    const pf = (icon, label, value) => `<div class="pfact">${icon}<div><span>${label}</span><b>${value}</b></div></div>`
+    $('pFacts').innerHTML = pf(PI.cal, 'Probation week', `Week ${currentWeek(h)} of ${WEEKS}`) + pf(PI.cal, 'Hire date', fmtFull(h.start)) +
+      pf(PI.person, 'Supervisor', esc(h.supervisor)) + pf(PI.layers, 'Work type', esc(h.fa))
+    // current snapshot: the latest full week
+    if (w) {
+      const gap = w.actual - w.goal
+      $('pSnap').innerHTML =
+        `<div>${PI.cal}<div><span>Attendance</span><b>${pct((w.scheduled - w.missed) / w.scheduled)}</b><small>${w.scheduled - w.missed} of ${w.scheduled} shifts last week${w.late ? `, ${w.late} late` : ''}</small></div></div>` +
+        `<div>${PI.bars}<div><span>Performance</span><b>${w.actual}%</b><small>Goal ${w.goal}%</small></div></div>` +
+        `<div class="stack1"><span class="badge tone-${EXPECT_TONE[w.expect]}">${EXPECT_TEXT[w.expect]}</span><span class="trend ${gap > 0 ? 'up' : gap < 0 ? 'down' : 'flat'}">${gap > 0 ? '▲ +' + gap : gap < 0 ? '▼ −' + -gap : '0'} pts vs goal</span></div>` +
+        `<div>${PI.cup}<div class="stack1"><span>Breaks and lunches</span><span class="badge tone-${breaksTone(w)}">${breaksText(w)}</span></div></div>`
+    } else $('pSnap').innerHTML = '<p class="dim">No full week of data yet. The first snapshot appears after week 1.</p>'
+    // identity card
+    $('pId').innerHTML = `<span class="avatar" aria-hidden="true">${h.name.split(' ').map((p) => p[0]).join('')}</span><div><h2>${esc(h.name)}</h2>
+      <div class="badges"><span class="ck-badge tone-${c.tone}" title="${esc(c.why)}">${c.icon}${c.key === 'due' ? 'Check-in due this week' : c.key === 'overdue' ? 'Check-in overdue' : c.key === 'done' ? 'Check-ins up to date' : 'First check-in upcoming'}</span>
+      <span class="badge tone-${now.tone}" title="${esc(now.why)}">In the DC: ${now.label}</span></div></div>`
+    // most recent check-in insights
+    $('pInsights').innerHTML = last
+      ? `<dl class="rows2">${fact('Progress', `<span class="badge tone-${PROGRESS_TONE[last.progress]}">${esc(last.progress)}</span>`)}${fact('Job sentiment', `<span class="badge tone-${FEEL_TONE[last.feeling]}">${esc(last.feeling)}</span>`)}${fact('Key challenge', esc(last.challenge))}${fact('Next follow-up', last.followUp ? fmt(last.followUp) : '<span class="dim">None set</span>')}${fact('From', `${checkinName(last.d)}, ${fmt(last.date)}, ${esc(last.by)}`)}</dl>`
+      : `<p class="dim">No check-ins yet. ${next === null ? '' : `The first, ${stepName(next)}, is due ${fmt(dueDate(h, next))}.`}</p>`
+    // attendance summary: every full week so far
+    const att = attendanceOf(h), sum = (f) => h.weeks.reduce((a, x) => a + f(x), 0)
+    const cell = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`
+    $('pAtt').innerHTML = cell('Attendance', att === null ? '–' : pct(att)) + cell('Absences', sum((x) => x.missed)) + cell('Late arrivals', sum((x) => x.late)) + cell('Late from breaks', sum((x) => x.breaksLate))
+    // recent check-ins
+    $('pRecent').innerHTML = done.length ? done.slice(0, 2).map((r) => `<button type="button" data-open="${r.d}">${PI.cal}<span class="grow"><b>Week ${weekOf(r.d)} · ${JOURNEY[REVIEW_DAYS.indexOf(r.d)][1]}</b><small>${fmtFull(r.date)}</small></span><span class="ck-badge tone-ok">${IC.check}Completed</span></button>`).join('')
+      : '<p class="dim">None yet.</p>'
+    // last check-in summary
+    $('pLast').innerHTML = last ? `<p class="last-meta">${stepName(last.d).replace(' — ', ' · ')}, ${fmt(last.date)}</p><p class="last-text">${esc(last.summary)}</p>` : '<p class="dim">No check-in summary yet.</p>'
+    renderTrack(h); renderChart(h); renderReviews(h); setupReview(h)
+  }
+  $('pRecent').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) { openStep = Number(b.dataset.open); go(`hire-${current.id}-history`) } })
+  let ptab = 'overview'
+
+  // ---------- supervisor progress review ----------
+  // The check-in is a page of its own (#hire-14-checkin). Cancel goes back to the associate's record.
+  $('rvX').addEventListener('click', () => go(`hire-${current.id}`))
+  let ckFor = null // whose check-in the page is showing, so re-routing does not wipe what was typed
+  $('rvChallenge').innerHTML = CHALLENGES.map((c) => `<option>${c}</option>`).join('')
+  /** Reset the Check-in tab for the associate's next review. */
+  function setupReview(h) {
+    const d = nextReview(h), done = Object.keys(h.reviews).length
+    $('pRing').innerHTML = donut({ reviewsDone: done, reviewsDue: REVIEW_DAYS.length })
+    if (d === null) return
+    // the data for the check-in's own week, or the latest full week before it
+    const w = h.weeks.length ? h.weeks[Math.min(h.weeks.length, weekOf(d)) - 1] : null
+    $('rvDataHead').textContent = w ? `Week ${w.week} snapshot` : 'No full week of data yet'
+    $('rvData').innerHTML = w ? weekFacts(w) : fact('Data', 'The first week of data arrives after week 1.')
+    $('rvTitle').textContent = `${checkinName(d)}: ${JOURNEY[REVIEW_DAYS.indexOf(d)][1]}`
+    $('rvWho').textContent = `Supervisor progress review with ${h.name} (${h.fa}, ${siteById(h.siteId).name}), ${isOverdue(h) ? 'overdue since' : 'due'} ${fmt(dueDate(h, d))}.`
+    $('rvFollow').min = iso(today)
+    for (const id of ['rvProgress1', 'rvProgress2', 'rvProgress3']) $(id).checked = false
+    $('rvFeel4').checked = true; $('rvChallenge').value = CHALLENGES[0]; $('rvSummary').value = ''; $('rvFollow').value = ''
+    $('rvErr1').hidden = true; $('rvErr4').hidden = true
+    $('rvSave').textContent = `Save ${checkinName(d).toLowerCase()}`
+  }
+  $('rvForm').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const d = nextReview(current), progress = document.querySelector('input[name="rvProgress"]:checked'), summary = $('rvSummary').value.trim()
+    $('rvErr1').hidden = !!progress; $('rvErr4').hidden = !!summary
+    if (!progress) { $('rvProgress1').focus(); return }
+    if (!summary) { $('rvSummary').focus(); return }
+    current.reviews[d] = {
+      date: today, progress: progress.value, feeling: document.querySelector('input[name="rvFeel"]:checked').value,
+      challenge: $('rvChallenge').value, summary, followUp: $('rvFollow').value ? fromIso($('rvFollow').value) : null, by: current.supervisor,
+    }
+    ckFor = null; openStep = d; go(`hire-${current.id}-history`)
+    toast(`${checkinName(d)} saved for ${current.name}`)
+  })
+  function toast(text) {
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = text
+    // A toast must sit in the top layer, inside the topmost open dialog, or the dialog covers it.
+    const host = [...document.querySelectorAll('dialog[open]')].pop() || $('toastHost')
+    document.querySelectorAll('.toast').forEach((x) => x.remove())
+    host.append(t); setTimeout(() => t.remove(), 5000)
+  }
+
+  // ---------- shell: side rail, drawer on small screens ----------
+  const shell = $('shell')
+  const NAV = [['home', 'Home', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg>'], ['associates', 'Associates', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 20a6 6 0 0 1 12 0M17 5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/></svg>'], ['checkins', 'Check-ins', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16V20H4zM4 10.5h16M8 4v4M16 4v4M9 15l2 2 4-4"/></svg>', 'associates-todo']]
+  function renderRail(active) {
+    const due = hires.filter(isDueSoon).length
+    // Check-ins opens the Associates list filtered to check-ins that are due.
+    $('railLinks').innerHTML = NAV.map(([key, label, icon, hash = key]) => {
+      const badge = key === 'checkins' && due ? `<span class="count" title="${due} check-ins due">${due}</span>` : ''
+      return `<a href="#${hash}" title="${label}${badge ? `, ${due} check-ins due` : ''}"${active === key ? ' class="active" aria-current="page"' : ''}>${icon}<span class="rail-label">${label}</span>${badge}</a>`
+    }).join('')
+  }
+  const store = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch { /* not saved */ } } }
+  function setCollapsed(on) {
+    shell.classList.toggle('collapsed', on)
+    $('railToggle').setAttribute('aria-expanded', String(!on))
+    $('railToggle').setAttribute('aria-label', on ? 'Expand navigation' : 'Collapse navigation')
+    store.set('ramp.rail', on ? 'collapsed' : 'open')
+  }
+  setCollapsed(store.get('ramp.rail') === 'collapsed')
+  $('railToggle').addEventListener('click', () => setCollapsed(!shell.classList.contains('collapsed')))
+  const drawer = (open) => shell.classList.toggle('nav-open', open)
+  $('menuBtn').addEventListener('click', () => drawer(true))
+  $('railClose').addEventListener('click', () => drawer(false))
+  $('scrim').addEventListener('click', () => drawer(false))
+  $('skip').addEventListener('click', () => $('main').focus())
+  $('aboutBtn').addEventListener('click', () => show($('about')))
+  $('aboutClose').addEventListener('click', () => $('about').close())
+  $('about').addEventListener('click', (e) => { if (e.target === $('about')) $('about').close() })
+
+  // ---------- command palette: jump to any page, site or associate ----------
+  const pal = $('pal')
+  let palItems = [], palAt = 0
+  function renderPalette() {
+    const q = $('palQ').value.trim().toLowerCase(), hit = (t) => !q || t.toLowerCase().includes(q)
+    const groups = [
+      ['Go to', NAV.filter(([, l]) => hit(l)).map(([key, l, , hash = key]) => ({ label: l, hint: 'Page', hash }))],
+      ['Sites', sites.filter((s) => hit(s.name)).slice(0, 6).map((s) => ({ label: s.name, hint: `${s.hires.length} new hires`, hash: `site-${s.id}` }))],
+      ['Associates', q ? hires.filter((h) => hit(h.name)).slice(0, 8).map((h) => ({ label: h.name, hint: `${h.fa} · ${siteById(h.siteId).name}`, hash: `hire-${h.id}` })) : []],
+    ]
+    palItems = groups.flatMap((g) => g[1]); palAt = Math.min(palAt, Math.max(0, palItems.length - 1))
+    let n = 0
+    $('palList').innerHTML = palItems.length
+      ? groups.filter((g) => g[1].length).map(([title, items]) => `<div class="pal-group">${title}</div>` + items.map((it) => { const i = n++; return `<button type="button" class="pal-item${i === palAt ? ' on' : ''}" data-i="${i}"><b>${esc(it.label)}</b><span>${esc(it.hint)}</span></button>` }).join('')).join('')
+      : '<p class="pal-none">Nothing matches. Try a site such as Harlow, or part of an associate\'s name.</p>'
+  }
+  function openPalette() { drawer(false); $('palQ').value = ''; palAt = 0; renderPalette(); if (!pal.open) show(pal); $('palQ').focus() }
+  const pick = (i) => { const it = palItems[i]; if (!it) return; pal.close(); go(it.hash) }
+  $('palQ').addEventListener('input', () => { palAt = 0; renderPalette() })
+  $('palQ').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palAt = (palAt + (e.key === 'ArrowDown' ? 1 : palItems.length - 1)) % Math.max(1, palItems.length); renderPalette() }
+    if (e.key === 'Enter') { e.preventDefault(); pick(palAt) }
+  })
+  $('palList').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) pick(Number(b.dataset.i)) })
+  pal.addEventListener('click', (e) => { if (e.target === pal) pal.close() })
+  $('railSearch').addEventListener('click', openPalette); $('topSearch').addEventListener('click', openPalette)
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey)) return
+    const k = e.key.toLowerCase()
+    if (k === 'k') { e.preventDefault(); if (pal.open) pal.close(); else openPalette() }
+    if (k === 'b') { e.preventDefault(); setCollapsed(!shell.classList.contains('collapsed')) }
+  })
+
+  // ---------- routes ----------
+  // #home · #site-2 · #associates · #associates-todo · #hire-14 (Associate 360) · #hire-14-history · #hire-14-checkin (check-in form)
+  function parse() {
+    const h = location.hash.slice(1)
+    let m = /^hire-(\d+)(?:-(overview|home|performance|history|checkin))?$/.exec(h)
+    if (m && hireById(Number(m[1])) && m[2] === 'checkin') return { view: 'checkin', hire: hireById(Number(m[1])) }
+    if (m && hireById(Number(m[1]))) return { view: 'hire', hire: hireById(Number(m[1])), tab: !m[2] || m[2] === 'home' || m[2] === 'performance' ? 'overview' : m[2] }
+    m = /^(associates|site-(\d+))(?:-(on|attn|risk|todo|due|overdue|done|upcoming))?$/.exec(h)
+    if (m && (m[1] === 'associates' || siteById(Number(m[2])))) return { view: 'list', site: listSite(m[2] ? Number(m[2]) : 0), tab: m[3] || 'all' }
+    return { view: 'sites' }
+  }
+  let lastPage = ''
+  function route() {
+    const r = parse()
+    // An associate's 360 page and their check-in remember the list they were opened from, for the breadcrumb and the menu.
+    if (r.view === 'hire' || r.view === 'checkin') r.listTab = state.site ? state.tab : 'all'
+    if (r.view === 'checkin' && nextReview(r.hire) === null) { go(`hire-${r.hire.id}-history`); return } // nothing left to check in
+    $('home').hidden = r.view !== 'sites'; $('site').hidden = r.view !== 'list'
+    $('person').hidden = r.view !== 'hire'; $('checkin').hidden = r.view !== 'checkin'
+    if (r.view === 'sites') renderHome()
+    if (r.view === 'list') renderSite(r.site, r.tab)
+    if (r.view === 'checkin') {
+      if (ckFor !== r.hire.id) { renderPerson(r.hire, 'overview'); setupReview(r.hire); ckFor = r.hire.id; requestAnimationFrame(() => $('rvProgress1').focus()) }
+    } else ckFor = null
+    if (r.view === 'hire') renderPerson(r.hire, r.tab)
+    renderRail(r.view === 'sites' ? 'home' : r.view === 'checkin' || (r.view === 'list' && r.tab === 'todo') || (r.view === 'hire' && r.listTab === 'todo') ? 'checkins' : 'associates')
+    drawer(false)
+    const page = r.view === 'sites' ? 'home' : r.view === 'list' ? 'list' + r.site.id : r.view + r.hire.id + (r.tab || '')
+    if (page !== lastPage) { lastPage = page; scrollTo(0, 0); $('person').scrollTop = 0; $('checkin').scrollTop = 0 } // a filter keeps the scroll position
+    if (r.view === 'hire' && r.tab === 'history' && openStep !== null) requestAnimationFrame(() => document.querySelector('#reviews dl.answers')?.scrollIntoView({ block: 'nearest' }))
+  }
+  function go(hash) { if (location.hash === '#' + hash) route(); else location.hash = hash }
+  // In-page links go through go(): a plain #link would navigate the frame the page is shown in.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]')
+    if (a) { e.preventDefault(); go(a.getAttribute('href').slice(1)) }
+  })
+  addEventListener('hashchange', route)
+  route()
+})()
+</script>
+</body>
+</html>
