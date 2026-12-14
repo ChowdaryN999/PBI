@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Continuous Improvement App</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sage.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+.page>*{flex:none}
+.timeline>li.hit:before{background:#131a2e}
+.timeline>li.aim:before{border-color:#c8102e}
+.timeline>li.wait:before{border-color:#b5bccb}
+.timeline>li.wait{color:#586079}
+</style>
+</helmet>
+<div class="{{ shellCls }}">
+<aside class="rail">
+<div class="rail-top">
+<a class="rail-logo" href="#" onClick="{{ goHome }}" style="text-decoration: none; color: #FFFFFF; height: 52px; display: flex; flex-direction: column; justify-content: center; align-items: center; line-height: 1.1"><span class="rail-label" style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: #A9B4D3">OPEX 360</span><span class="rail-label" style="font-size: 28px; font-weight: 800; font-stretch: 86%; letter-spacing: 0.04em">IMPACT</span></a>
+<button class="icon-btn on-navy rail-toggle" aria-label="{{ toggleLabel }}" aria-expanded="{{ railOpen }}" onClick="{{ toggleRail }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path><path d="{{ chevron }}"></path></svg></button>
+</div>
+<a class="btn btn-tape rail-new" href="#" onClick="{{ goNew }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"></path></svg><span class="rail-label">Create Initiative</span></a>
+<nav class="rail-nav" aria-label="Main">
+<a class="{{ navHome }}" href="#" onClick="{{ goHome }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span class="rail-label">Overview</span></a>
+<a class="{{ navList }}" href="#" onClick="{{ goAll }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"></path></svg><span class="rail-label">All initiatives</span><span class="rail-count">{{ oppCount }}</span></a>
+</nav>
+<div class="rail-foot" style="margin-top: auto">
+<span class="avatar">{{ initials }}</span>
+<div class="rail-user"><strong>{{ userName }}</strong><span>Signed in</span></div>
+</div>
+</aside>
+<main class="content">
+<div class="banner">Mock-up on sample data. Nothing is saved. Use it to agree the screens and fields before any table is designed.</div>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div class="page page-home" style="overflow-y: auto">
+<header class="page-head">
+<div><h1>Hello, {{ firstName }}</h1><p class="muted" style="margin: 0">Monday, 14 Dec 2026</p></div>
+<a class="btn btn-primary" href="#" onClick="{{ goNew }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"></path></svg>Create Initiative</a>
+</header>
+<section class="panel">
+<div class="panel-head">
+<h2 style="margin: 0">Where everything stands</h2>
+<span class="scope"><select class="input" aria-label="Site" value="{{ fDc }}" onChange="{{ setFDc }}"><option value="All">All sites</option><sc-for list="{{ dcs }}" as="d" hint-placeholder-count="3"><option value="{{ d }}">{{ d }}</option></sc-for></select></span>
+</div>
+<div class="lanes" role="img" aria-label="Initiatives by stage">
+<sc-for list="{{ lanes }}" as="l" hint-placeholder-count="4"><span class="{{ l.laneCls }}" style="flex-grow: {{ l.n }}"></span></sc-for>
+</div>
+<ul class="lane-legend">
+<sc-for list="{{ lanes }}" as="l" hint-placeholder-count="4">
+<li><a class="{{ l.keyCls }}" href="#" onClick="{{ l.go }}"><span class="lane-num">{{ l.n }}</span><span class="lane-name"><span class="badge-dot"></span>{{ l.label }}</span></a></li>
+</sc-for>
+</ul>
+</section>
+<div class="home-main split" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: stretch">
+<section class="panel">
+<div class="panel-head"><h2 style="margin: 0">Recent initiatives</h2><a class="link" href="#" onClick="{{ goAll }}">See all {{ totalCount }}</a></div>
+<ul class="rowlist">
+<sc-for list="{{ newest }}" as="r" hint-placeholder-count="4">
+<li><a href="#" onClick="{{ r.open }}"><span class="rowlist-main"><span class="rowlist-title">{{ r.name }}</span><span class="muted">{{ r.dept }} · {{ r.dc }}</span></span><span class="{{ r.badgeCls }}"><span class="badge-dot"></span>{{ r.status }}</span></a></li>
+</sc-for>
+</ul>
+</section>
+<section class="panel">
+<div class="panel-head"><h2 style="margin: 0">Needs attention</h2></div>
+<ul class="rowlist">
+<sc-for list="{{ needs }}" as="n" hint-placeholder-count="4">
+<li><a href="#" onClick="{{ n.go }}"><span aria-hidden="true" style="flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: {{ n.bg }}; color: {{ n.fg }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.icon }}"></path></svg></span><span class="tile-num" style="min-width: 28px">{{ n.n }}</span><span class="rowlist-main"><span class="rowlist-title" style="font-weight: 550">{{ n.label }}</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; color: #586079"><path d="m9 18 6-6-6-6"></path></svg></a></li>
+</sc-for>
+</ul>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+<div class="page page-wide" style="overflow-y: auto">
+<header class="page-head">
+<div><h1>All initiatives</h1></div>
+<a class="btn btn-primary" href="#" onClick="{{ goNew }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"></path></svg>Create Initiative</a>
+</header>
+<div class="toolbar">
+<label class="searchbox"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="q" type="search" placeholder="Search ID or name" aria-label="Search ID or name" value="{{ q }}" onChange="{{ setQ }}"></label>
+<select class="input" aria-label="Site" value="{{ fDc }}" onChange="{{ setFDc }}"><option value="All">All sites</option><sc-for list="{{ dcs }}" as="d" hint-placeholder-count="3"><option value="{{ d }}">{{ d }}</option></sc-for></select>
+<select class="input" aria-label="Department" value="{{ fDept }}" onChange="{{ setFDept }}"><option value="All">All departments</option><sc-for list="{{ deptNames }}" as="d" hint-placeholder-count="4"><option value="{{ d }}">{{ d }}</option></sc-for></select>
+<select class="input" aria-label="Category" value="{{ fCat }}" onChange="{{ setFCat }}"><option value="All">All categories</option><sc-for list="{{ catNames }}" as="d" hint-placeholder-count="6"><option value="{{ d }}">{{ d }}</option></sc-for></select>
+<select class="input" aria-label="Priority" value="{{ fPri }}" onChange="{{ setFPri }}"><option value="All">Any priority</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select>
+<span class="toolbar-end"><span class="seg" role="group" aria-label="View"><button aria-pressed="{{ tablePressed }}" onClick="{{ showTable }}">Table</button><button aria-pressed="{{ boardPressed }}" onClick="{{ showBoard }}">Board</button></span></span>
+</div>
+<sc-if value="{{ hasNeed }}" hint-placeholder-val="{{ false }}"><div class="notice" style="padding: 10px 16px 10px 20px"><div style="flex: 1 1 240px"><strong>Showing only: {{ needLabel }}</strong></div><button class="btn" onClick="{{ clearNeed }}">Show all</button></div></sc-if>
+<sc-if value="{{ isBoard }}" hint-placeholder-val="{{ false }}">
+<p class="muted board-hint" style="margin: 0">Drag a card to the next stage to move it. Dropping on On Hold or Cancelled opens the initiative and asks for a reason.</p>
+<div class="board">
+<sc-for list="{{ boardLanes }}" as="l" hint-placeholder-count="4">
+<section class="board-lane" aria-label="{{ l.label }}" onDragOver="{{ dragOver }}" onDrop="{{ l.drop }}">
+<h2 class="{{ l.headCls }}" style="margin: 0"><span class="badge-dot" aria-hidden="true"></span>{{ l.label }}<span class="board-count">{{ l.n }}</span></h2>
+<sc-if value="{{ l.empty }}" hint-placeholder-val="{{ false }}"><p class="board-empty" style="margin: 0">Nothing here</p></sc-if>
+<sc-for list="{{ l.cards }}" as="r" hint-placeholder-count="2">
+<button class="card" draggable="true" onDragStart="{{ r.drag }}" onClick="{{ r.open }}"><span class="card-top"><span class="tag"><span class="tag-code">CI</span><span class="tag-num">{{ r.num }}</span></span><span class="muted">{{ r.pri }} priority</span></span><span class="card-title">{{ r.name }}</span><span class="card-meta"><span>{{ r.dept }}</span><span>{{ r.dc }}</span></span><span style="display: inline-flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ r.catPills }}" as="k" hint-placeholder-count="2"><span class="badge" style="padding: 2px 10px; background: {{ k.bg }}; color: {{ k.fg }}">{{ k.label }}</span></sc-for></span><span class="muted">{{ r.ownerShown }}</span></button>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ isTable }}" hint-placeholder-val="{{ true }}">
+<section class="panel panel-flush">
+<div class="tabs" role="group" aria-label="Stage">
+<sc-for list="{{ stageTabs }}" as="t" hint-placeholder-count="5"><button aria-pressed="{{ t.pressed }}" onClick="{{ t.pick }}">{{ t.label }}<span>{{ t.n }}</span></button></sc-for>
+</div>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Initiative</th><th>Name</th><th>Stage</th><th>Sites</th><th>Department</th><th>Category</th><th>Owner</th><th>Priority</th><th>Effort</th><th>Created</th><th>Started</th><th>Target</th><th>Completed</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<tr onClick="{{ r.open }}">
+<td><span class="tag"><span class="tag-code">CI</span><span class="tag-num">{{ r.num }}</span></span></td>
+<td><a href="#" onClick="{{ r.open }}" style="font-weight: 600; text-decoration: none">{{ r.name }}</a></td>
+<td><span class="{{ r.badgeCls }}"><span class="badge-dot"></span>{{ r.status }}</span></td>
+<td>{{ r.dc }}</td><td>{{ r.deptShown }}</td><td><span style="display: inline-flex; flex-wrap: nowrap; gap: 4px"><sc-for list="{{ r.catPills }}" as="k" hint-placeholder-count="2"><span class="badge" style="padding: 2px 10px; background: {{ k.bg }}; color: {{ k.fg }}">{{ k.label }}</span></sc-for></span></td><td>{{ r.ownerShown }}</td><td>{{ r.pri }}</td><td>{{ r.eff }}</td><td>{{ r.on }}</td><td>{{ r.startShown }}</td><td>{{ r.targetShown }}</td><td>{{ r.doneShown }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div class="pager"><span>{{ pagerText }}</span></div>
+</section>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+<div class="page" style="overflow-y: auto">
+<h1 class="sr-only">Create initiative</h1>
+<div class="steps">
+<div class="steps-ring" role="img" aria-label="{{ stepAria }}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"></circle><circle class="arc" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="{{ ringOff }}"></circle></svg><span aria-hidden="true">{{ stepOf }}</span></div>
+<div class="steps-text"><span>{{ stepLabel }}</span><h2 style="margin: 0">{{ stepTitle }}</h2></div>
+</div>
+<div class="panel form" style="max-width: 980px">
+<sc-if value="{{ isS1 }}" hint-placeholder-val="{{ true }}">
+<section class="form-section">
+<h2 style="margin: 0">Where it applies</h2>
+<fieldset class="chipset" style="border: 0">
+<legend>Applicable sites <span class="req">*</span><span class="legend-cue">Pick network-wide, or one or more sites</span></legend>
+<div class="chips">
+<sc-for list="{{ siteChips }}" as="c" hint-placeholder-count="6">
+<label class="{{ c.cls }}"><input type="checkbox" checked="{{ c.on }}" onChange="{{ c.toggle }}">{{ c.text }}</label>
+</sc-for>
+</div>
+</fieldset>
+<fieldset class="choices" style="border: 0">
+<legend>Department <span class="req">*</span><span class="legend-cue">Select one</span></legend>
+<div class="choices-grid" style="--cols: 4">
+<sc-for list="{{ deptChoices }}" as="c" hint-placeholder-count="4">
+<label class="{{ c.cls }}"><input type="radio" name="dept" checked="{{ c.on }}" onChange="{{ c.pick }}"><span class="choice-radio"></span><span class="choice-text"><span class="choice-title">{{ c.label }}</span></span></label>
+</sc-for>
+</div>
+</fieldset>
+<sc-if value="{{ isProd }}" hint-placeholder-val="{{ false }}">
+<fieldset class="chipset" style="border: 0">
+<legend>Which part of Production? <span class="req">*</span><span class="legend-cue">Select all that apply</span></legend>
+<div class="chips">
+<sc-for list="{{ areas }}" as="c" hint-placeholder-count="2">
+<label class="{{ c.cls }}"><input type="checkbox" checked="{{ c.on }}" onChange="{{ c.toggle }}">{{ c.text }}</label>
+</sc-for>
+</div>
+</fieldset>
+</sc-if>
+</section>
+<section class="form-section">
+<h2 style="margin: 0">What it is and who owns it</h2>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div class="field"><label for="nname">Initiative name <span class="req">*</span></label><input id="nname" class="input" value="{{ dName }}" onChange="{{ setDName }}"></div>
+<div class="field"><label for="ownq">Initiative owners <span class="req">*</span><span class="legend-cue">Search the company directory. Add one or more</span></label>
+<sc-if value="{{ hasOwners }}" hint-placeholder-val="{{ false }}"><div class="chips"><sc-for list="{{ ownerChips }}" as="o" hint-placeholder-count="1"><span class="chip sel" style="cursor: default; gap: 8px">{{ o.name }}<button aria-label="{{ o.removeLabel }}" onClick="{{ o.remove }}" style="background: none; border: 0; color: inherit; font-size: 1.1rem; line-height: 1; padding: 0 2px">×</button></span></sc-for></div></sc-if>
+<input id="ownq" class="input" type="search" placeholder="Type a name or email" autocomplete="off" value="{{ ownQ }}" onChange="{{ setOwnQ }}">
+<sc-if value="{{ hasMatches }}" hint-placeholder-val="{{ false }}"><ul style="border: 1px solid #b5bccb; border-radius: 8px; background: #fff; overflow: hidden"><sc-for list="{{ matches }}" as="m" hint-placeholder-count="3"><li style="border-top: 1px solid #dadee7; margin-top: -1px"><button onClick="{{ m.add }}" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; background: none; border: 0; text-align: left"><span class="avatar">{{ m.initials }}</span><span style="display: flex; flex-direction: column; line-height: 1.3"><strong>{{ m.name }}</strong><span class="muted" style="font-size: 0.87rem">{{ m.sub }}</span></span></button></li></sc-for></ul></sc-if>
+<sc-if value="{{ noMatches }}" hint-placeholder-val="{{ false }}"><div class="field-hint">Nobody found with that name or email.</div></sc-if>
+</div>
+</div>
+<fieldset class="chipset" style="border: 0">
+<legend>Category <span class="req">*</span><span class="legend-cue">Select all that apply</span></legend>
+<div class="chips">
+<sc-for list="{{ catChips }}" as="c" hint-placeholder-count="6">
+<label class="{{ c.cls }}" style="{{ c.style }}"><input type="checkbox" checked="{{ c.on }}" onChange="{{ c.toggle }}">{{ c.text }}</label>
+</sc-for>
+</div>
+</fieldset>
+</section>
+</sc-if>
+<sc-if value="{{ isS2 }}" hint-placeholder-val="{{ false }}">
+<section class="form-section">
+<h2 style="margin: 0">Problem and proposed improvement</h2>
+<div class="field"><label for="nprob">What problem are we solving? <span class="req">*</span></label><textarea id="nprob" class="input" rows="3" value="{{ dProb }}" onChange="{{ setDProb }}"></textarea></div>
+<div class="field"><label for="nimp">What improvement are we proposing?</label><textarea id="nimp" class="input" rows="2" value="{{ dImp }}" onChange="{{ setDImp }}"></textarea></div>
+</section>
+<section class="form-section">
+<h2 style="margin: 0">Priority and timing</h2>
+<fieldset class="choices" style="border: 0">
+<legend>Priority<span class="legend-cue">Select one</span></legend>
+<div class="choices-grid" style="--cols: 3">
+<sc-for list="{{ priChoices }}" as="c" hint-placeholder-count="3">
+<label class="{{ c.cls }}"><input type="radio" name="pri" checked="{{ c.on }}" onChange="{{ c.pick }}"><span class="choice-radio"></span><span class="choice-text"><span class="choice-title">{{ c.label }}</span><span class="choice-desc">{{ c.desc }}</span></span></label>
+</sc-for>
+</div>
+</fieldset>
+<fieldset class="choices" style="border: 0">
+<legend>Effort<span class="legend-cue">Select one</span></legend>
+<div class="choices-grid" style="--cols: 3">
+<sc-for list="{{ effChoices }}" as="c" hint-placeholder-count="3">
+<label class="{{ c.cls }}"><input type="radio" name="eff" checked="{{ c.on }}" onChange="{{ c.pick }}"><span class="choice-radio"></span><span class="choice-text"><span class="choice-title">{{ c.label }}</span><span class="choice-desc">{{ c.desc }}</span></span></label>
+</sc-for>
+</div>
+</fieldset>
+<div class="grid-2">
+<div class="field"><label for="ndate">Target completion date</label><input id="ndate" class="input" type="date" value="{{ dDate }}" onChange="{{ setDDate }}"></div>
+</div>
+<p class="field-hint" style="margin: 0">Three dates are recorded for you: created, started, and marked as implemented.</p>
+</section>
+</sc-if>
+<sc-if value="{{ isS3 }}" hint-placeholder-val="{{ false }}">
+<section class="form-section">
+<h2 style="margin: 0">Expected impact</h2>
+<div class="field"><label for="nout">Expected outcome</label><textarea id="nout" class="input" rows="2" value="{{ dOut }}" onChange="{{ setDOut }}"></textarea></div>
+<div class="field"><label>Supporting documents (optional)</label>
+<div style="border: 1px dashed #b5bccb; border-radius: 8px; padding: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><label class="btn" style="cursor: pointer"><input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" onChange="{{ pickFiles }}" style="position: absolute; opacity: 0; width: 1px; height: 1px">Choose files</label><span class="muted">Documents and images. In the mock-up the file names are listed but nothing is uploaded.</span></div>
+<sc-if value="{{ hasFiles }}" hint-placeholder-val="{{ false }}"><ul style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ files }}" as="f" hint-placeholder-count="1"><li style="display: flex; align-items: center; gap: 10px"><span class="badge tone-muted" style="padding: 2px 10px">{{ f.kind }}</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere">{{ f.name }}</span><span class="muted">{{ f.size }}</span><button class="btn btn-quiet" onClick="{{ f.remove }}">Remove</button></li></sc-for></ul></sc-if>
+</div>
+</section>
+<section class="form-section">
+<h2 style="margin: 0">Check before you create</h2>
+<dl class="facts facts-row" style="margin: 0">
+<sc-for list="{{ review }}" as="f" hint-placeholder-count="6"><div><dt>{{ f.label }}</dt><dd style="margin: 0">{{ f.value }}</dd></div></sc-for>
+</dl>
+</section>
+</sc-if>
+<div class="form-actions" style="padding: 16px 28px">
+<button class="btn" onClick="{{ stepBack }}">{{ backLabel }}</button>
+<button class="btn" onClick="{{ saveDraft }}">Save as draft</button>
+<button class="btn btn-primary" onClick="{{ stepNext }}">{{ nextLabel }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<div class="page page-wide" style="overflow-y: auto">
+<a class="link back" href="#" onClick="{{ goAll }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>All initiatives</a>
+<header class="req-head">
+<div class="req-head-top"><span class="tag"><span class="tag-code">CI</span><span class="tag-num">{{ cur.num }}</span></span><span class="{{ cur.badgeCls }}"><span class="badge-dot"></span>{{ cur.status }}</span></div>
+<h1 style="margin: 8px 0 0">{{ cur.name }}</h1>
+</header>
+<div class="notice" style="padding: 16px 24px 16px 20px">
+<sc-if value="{{ notAsk }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 320px"><strong>{{ nextTitle }}</strong><div class="muted">{{ nextText }}</div></div>
+<sc-if value="{{ hasNext }}" hint-placeholder-val="{{ false }}"><button class="btn btn-primary" onClick="{{ nextAct }}">{{ doLabel }}</button></sc-if>
+<sc-if value="{{ canHold }}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{ holdIt }}">Put on Hold</button></sc-if>
+<sc-if value="{{ canCancel }}" hint-placeholder-val="{{ false }}"><button class="btn btn-quiet" onClick="{{ cancelIt }}">Cancel Initiative</button></sc-if>
+</sc-if>
+<sc-if value="{{ isAsk }}" hint-placeholder-val="{{ false }}">
+<div class="field" style="flex: 1 1 100%"><label for="askNote">{{ askLabel }} <span class="req">*</span></label><textarea id="askNote" class="input" rows="2" value="{{ askNote }}" onChange="{{ setAskNote }}"></textarea></div>
+<button class="btn btn-primary" onClick="{{ askConfirm }}">{{ askConfirmLabel }}</button>
+<button class="btn" onClick="{{ askBack }}">Back</button>
+</sc-if>
+</div>
+<section class="panel">
+<ul class="tracker" style="grid-auto-flow: column; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="3">
+<li class="{{ st.cls }}"><span class="tracker-dot">{{ st.n }}</span><span class="tracker-label">{{ st.label }}</span><span class="tracker-note">{{ st.sub }}</span></li>
+</sc-for>
+</ul>
+</section>
+<div class="req-grid" style="align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr))">
+<div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<section class="panel">
+<h2 style="margin: 0">The idea</h2>
+<div><div class="muted" style="font-size: 0.87rem">The problem</div><div class="measure">{{ cur.desc }}</div></div>
+<div><div class="muted" style="font-size: 0.87rem">The proposed improvement</div><div class="measure">{{ impShown }}</div></div>
+<div><div class="muted" style="font-size: 0.87rem">Expected outcome</div><div class="measure">{{ outShown }}</div></div>
+<div><div class="muted" style="font-size: 0.87rem; margin-bottom: 4px">Category</div><div class="chips">
+<sc-for list="{{ cur.catPills }}" as="k" hint-placeholder-count="2"><span class="badge" style="padding: 4px 14px; font-size: 1rem; background: {{ k.bg }}; color: {{ k.fg }}">{{ k.label }}</span></sc-for>
+</div></div>
+</section>
+<section class="panel">
+<h2 style="margin: 0">Details</h2>
+<dl class="facts" style="margin: 0; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))">
+<sc-for list="{{ details }}" as="f" hint-placeholder-count="5"><div><dt>{{ f.label }}</dt><dd style="margin: 0">{{ f.value }}</dd></div></sc-for>
+</dl>
+</section>
+<section class="panel">
+<div class="panel-head"><h2 style="margin: 0">Attachments</h2><label class="btn" style="cursor: pointer"><input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" onChange="{{ attachMore }}" style="position: absolute; opacity: 0; width: 1px; height: 1px">Add files</label></div>
+<sc-if value="{{ noAtt }}" hint-placeholder-val="{{ true }}"><p class="muted" style="margin: 0">No documents or images yet.</p></sc-if>
+<ul style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ att }}" as="f" hint-placeholder-count="1"><li style="display: flex; align-items: center; gap: 10px"><span class="badge tone-muted" style="padding: 2px 10px">{{ f.kind }}</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere">{{ f.name }}</span><span class="muted">{{ f.size }}</span></li></sc-for></ul>
+</section>
+</div>
+<section class="panel">
+<div><h2 style="margin: 0">Activity history</h2><div class="muted" style="font-size: 0.87rem">Every change is kept with its time and the person who made it. Entries cannot be edited or removed.</div></div>
+<ul class="timeline">
+<sc-for list="{{ activity }}" as="a" hint-placeholder-count="3"><li class="{{ a.cls }}"><div class="timeline-head"><strong>{{ a.what }}</strong><span class="muted">{{ a.meta }}</span></div><sc-if value="{{ a.hasNote }}" hint-placeholder-val="{{ false }}"><div class="timeline-note">{{ a.note }}</div></sc-if></li></sc-for>
+</ul>
+<sc-if value="{{ canUpdate }}" hint-placeholder-val="{{ true }}">
+<div class="field"><label for="upd">Add an update</label><textarea id="upd" class="input" rows="2" placeholder="What happened, what is in the way, what is next" value="{{ upd }}" onChange="{{ setUpd }}"></textarea></div>
+<div><button class="btn" onClick="{{ addUpd }}">Post update</button></div>
+</sc-if>
+</section>
+</div>
+</div>
+</sc-if>
+</main>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div class="toasts" style="top: 6px; bottom: auto; right: auto; left: 50%; transform: translateX(-50%)"><div class="{{ toastCls }}" role="alert"><span>{{ toast }}</span><button class="btn btn-quiet" style="color: #FFFFFF" onClick="{{ clearToast }}">OK</button></div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1100}}'>
+class Component extends DCLogic {
+  seed() {
+    if (this.items) return;
+    var mk = function (id, name, dc, by, on, st, owner, dept, areas, pri, eff, start, done) {
+      return { id: id, name: name, dc: dc, by: by, on: on, st: st, owner: owner, dept: dept, areas: areas, pri: pri, eff: eff, start: start, done: done,
+        desc: 'Sample problem statement: where time or space is being lost today.', imp: 'Sample proposed change and where in the building it applies.', cats: [], out: 'Sample expected outcome.', target: '03/27/2027' };
+    };
+    this.items = [
+      mk(8, 'Second induction lane', 'Sample DC 4', 'Sample Supervisor D', '12/09/2026', 1, 'Sample Analyst C', 'Transportation', [], 'Low', 'High', '12/10/2026', ''),
+      mk(7, 'Cycle count route change', 'Sample DC 5', 'Sample Manager E', '12/08/2026', 0, 'Sample Analyst B', 'Production', ['Stocking'], 'High', 'Medium', '', ''),
+      mk(6, 'Label print at induction', 'Sample DC 2', 'Sample Supervisor B', '12/01/2026', 1, 'Sample Analyst C', 'Shipping', [], 'Low', 'Low', '12/03/2026', ''),
+      mk(5, 'Returns sort redesign', 'Network-wide', 'Sample Supervisor D', '11/23/2026', 1, 'Sample Analyst B', 'Receiving', [], 'High', 'High', '11/24/2026', ''),
+      mk(4, 'Tote consolidation at packing', 'Sample DC 1', 'Sample Manager A', '11/09/2026', 2, 'Sample Analyst C', 'Production', ['Selection', 'Stocking'], 'Medium', 'Low', '11/12/2026', '12/04/2026'),
+      mk(3, 'Dock door scheduling', 'Sample DC 3', 'Sample Manager C', '10/19/2026', 2, 'Sample Analyst A', 'Shipping', [], 'Medium', 'Medium', '10/26/2026', '11/20/2026'),
+      mk(2, 'Replenishment trigger change', 'Sample DC 2', 'Sample Supervisor B', '10/05/2026', 2, 'Sample Analyst B', 'Production', ['Stocking'], 'High', 'Low', '10/07/2026', '10/30/2026'),
+      mk(1, 'Pick path resequencing', 'Sample DC 1', 'Sample Manager A', '09/14/2026', 2, 'Sample Analyst A', 'Production', ['Selection'], 'High', 'Medium', '09/21/2026', '10/16/2026')
+    ];
+    var cs = [['Delivery'], ['Inventory', 'Quality'], ['Delivery', 'Cost'], ['Quality', 'People'], ['Cost'], ['Delivery', 'Safety'], ['Inventory'], ['Cost', 'Delivery']];
+    this.items.forEach(function (it, i) { it.cats = cs[i]; });
+    this.items.forEach(function (it) {
+      it.sites = [it.dc]; it.owners = [it.owner]; it.files = [];
+      it.log = [{ d: it.on, who: it.by, what: 'Created', note: '' }];
+      if (it.start) it.log.push({ d: it.start, who: it.owner, what: 'Started', note: '' });
+      if (it.done) it.log.push({ d: it.done, who: it.owner, what: 'Marked as Implemented', note: '' });
+    });
+    this.items[2].target = '12/05/2026'; this.items[3].target = '12/11/2026'; this.items[1].target = '01/15/2027';
+    this.items[0].cancelled = true;
+    this.items[0].log.push({ d: '12/11/2026', who: 'Sample Analyst C', what: 'Cancelled', note: 'Change of plans. The second lane was dropped from the site layout.' });
+    this.items[2].hold = true;
+    this.items[2].log.push({ d: '12/10/2026', who: 'Sample Analyst C', what: 'Put on Hold', note: 'Waiting on the label printer delivery.' });
+    this.items[3].log.push({ d: '11/27/2026', who: 'Sample Analyst B', what: 'Update', note: 'Pilot is running on one dock door. Two more sites asked to join.' });
+    var clock = ['8:12 AM', '9:47 AM', '1:05 PM', '2:38 PM', '10:21 AM', '3:16 PM', '7:54 AM', '11:09 AM'];
+    this.items.forEach(function (it, i) { it.log.forEach(function (x, j) { x.t = clock[(i * 3 + j) % 8]; }); });
+    this.items[4].sites = ['Sample DC 1', 'Sample DC 3', 'Sample DC 4']; this.items[6].sites = ['Sample DC 2', 'Sample DC 5'];
+    this.items[3].owners.push('Harper Planner'); this.items[7].owners.push('Blake Supervisor');
+    this.items[7].files = [{ name: 'pick-path-before-after.pdf', size: '412 KB', kind: 'PDF' }, { name: 'aisle-14-photo.jpg', size: '1.8 MB', kind: 'Image' }];
+    this.nextId = 9;
+  }
+  stageOf(it) { return it.cancelled ? 'Cancelled' : (it.hold ? 'On Hold' : ['Opportunity', 'In Progress', 'Implemented'][it.st]); }
+  tone(stage) { return stage === 'Implemented' ? 'tone-ok' : (stage === 'In Progress' ? 'tone-pending' : (stage === 'Cancelled' ? 'tone-muted' : (stage === 'On Hold' ? 'tone-hold' : 'tone-prog'))); }
+  refuse(msg) { this.setState({ toast: msg, ok: false }); }
+  renderVals() {
+    this.seed();
+    var self = this, s = this.state || {}, TODAY = '12/14/2026';
+    var setS = function (o) { self.setState(o); };
+    var nav = function (o) { return function (e) { if (e && e.preventDefault) e.preventDefault(); if (e && e.stopPropagation) e.stopPropagation(); setS(Object.assign({ toast: '' }, o)); }; };
+    var ev = function (key) { return function (e) { var o = { toast: '' }; o[key] = e.target.value; setS(o); }; };
+    var view = s.view || 'home';
+    var userName = 'Avery Analyst';
+    var fDc = s.fDc || 'All', fSt = s.fSt || 'All', fDept = s.fDept || 'All', fPri = s.fPri || 'All', fCat = s.fCat || 'All', q = (s.q || '').toLowerCase();
+    var dcs = ['Network-wide', 'Sample DC 1', 'Sample DC 2', 'Sample DC 3', 'Sample DC 4', 'Sample DC 5'];
+    var deptNames = ['Receiving', 'Transportation', 'Shipping', 'Production'];
+    var stages = ['Opportunity', 'In Progress', 'On Hold', 'Implemented', 'Cancelled'];
+    var catTone = { Safety: ['#dcf4e4', '#17713c'], Quality: ['#dfe9ff', '#1d4ed8'], Delivery: ['#fdf0cc', '#8a5a00'], Cost: ['#fbe6e6', '#a52a2a'], Inventory: ['#ebe5fb', '#5b3fb0'], People: ['#d8f0ef', '#0c6a6a'] };
+    var decorate = function (it) {
+      var stage = self.stageOf(it);
+      return Object.assign({}, it, { status: stage, badgeCls: 'badge ' + self.tone(stage), num: ('0000' + it.id).slice(-5),
+        dc: it.sites.length > 2 ? it.sites[0] + ' +' + (it.sites.length - 1) : it.sites.join(', '), sitesFull: it.sites.join(', '), ownerShown: it.owners.join(', '), startShown: it.start || 'Not started', targetShown: it.target || 'Not set', doneShown: it.done || 'Not yet',
+        catPills: (it.cats || []).map(function (c) { return { label: c, bg: catTone[c][0], fg: catTone[c][1] }; }),
+        deptShown: it.dept + (it.areas && it.areas.length ? ': ' + it.areas.join(', ') : ''), open: nav({ view: 'detail', id: it.id, ask: '', upd: '' }) });
+    };
+    var day = function (v) { var d = v.split('/'); return new Date(+d[2], +d[0] - 1, +d[1]).getTime(); };
+    var isOpen = function (it) { return !it.cancelled && it.st < 2; };
+    var needTest = {
+      late: function (it) { return isOpen(it) && !!it.target && day(it.target) < day(TODAY); },
+      stale: function (it) { return isOpen(it) && it.st === 1 && !it.hold && (day(TODAY) - day(it.log[it.log.length - 1].d)) / 86400000 > 14; }
+    };
+    var need = s.need || '';
+    var inDc = this.items.filter(function (it) { return fDc === 'All' || it.sites.indexOf(fDc) >= 0 || it.sites[0] === 'Network-wide'; });
+    var tot = inDc.length;
+    var lanes = stages.map(function (g) {
+      var n = inDc.filter(function (it) { return self.stageOf(it) === g; }).length, t = self.tone(g);
+      return { label: g, n: n, laneCls: 'lane ' + t, keyCls: 'lane-key ' + t, badgeCls: 'badge ' + t, pct: (tot ? (n / tot * 100).toFixed(2) : '0.00') + '%', go: nav({ view: 'list', fSt: g, need: '' }) };
+    });
+    var base = inDc.filter(function (it) {
+      var num = ('0000' + it.id).slice(-5);
+      return (!need || needTest[need](it)) && (fDept === 'All' || it.dept === fDept) && (fCat === 'All' || (it.cats || []).indexOf(fCat) >= 0) && (fPri === 'All' || it.pri === fPri) && (!q || it.name.toLowerCase().indexOf(q) >= 0 || ('ci-' + num).indexOf(q) >= 0 || num.indexOf(q) >= 0);
+    });
+    var stageTabs = ['All'].concat(stages).map(function (g) {
+      return { label: g, n: g === 'All' ? base.length : base.filter(function (it) { return self.stageOf(it) === g; }).length, pressed: g === fSt ? 'true' : 'false', pick: nav({ fSt: g }) };
+    });
+    var rows = base.filter(function (it) { return fSt === 'All' || self.stageOf(it) === fSt; }).map(decorate);
+    var isBoard = s.listView === 'board';
+    var stamp = function () { var n = new Date(), h = n.getHours(), m = n.getMinutes(); return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' AM' : ' PM'); };
+    var note = function (it, what, text) { it.log.push({ d: TODAY, t: stamp(), who: userName, what: what, note: text || '' }); };
+    var dropTo = function (g) { return function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var it = self.items.filter(function (x) { return x.id === self.dragId; })[0]; self.dragId = null;
+      var from = it ? self.stageOf(it) : '';
+      if (!it || from === g) return;
+      if (it.cancelled) return self.refuse('A cancelled initiative cannot be moved.');
+      if (it.st === 2) return self.refuse('An implemented initiative cannot be moved.');
+      if (g === 'On Hold' && it.st !== 1) return self.refuse('Start the initiative before putting it on hold.');
+      if (g === 'Cancelled' || g === 'On Hold') return setS({ view: 'detail', id: it.id, ask: g === 'Cancelled' ? 'cancel' : 'hold', askNote: '', toast: '' });
+      var home = ['Opportunity', 'In Progress', 'Implemented'][it.st];
+      if (it.hold) { if (g !== home) return self.refuse('It is on hold. Drop it back on ' + home + ' to resume it first.'); it.hold = false; note(it, 'Resumed'); return setS({ toast: 'Initiative resumed. Status is now In Progress.', ok: true }); }
+      if (['Opportunity', 'In Progress', 'Implemented'].indexOf(g) !== it.st + 1) return self.refuse('An initiative moves one stage at a time and cannot go backwards.');
+      if (g === 'In Progress') { it.st = 1; it.start = TODAY; note(it, 'Started'); return setS({ toast: 'Initiative started. Status is now In Progress.', ok: true }); }
+      it.st = 2; it.done = TODAY; note(it, 'Marked as Implemented'); setS({ toast: 'Marked as Implemented. Completion date recorded.', ok: true });
+    }; };
+    var boardLanes = stages.map(function (g) {
+      var list = base.filter(function (it) { return self.stageOf(it) === g; }).map(function (it) { return Object.assign(decorate(it), { drag: function () { self.dragId = it.id; } }); });
+      return { label: g, n: list.length, cards: list, empty: !list.length, headCls: 'board-head ' + self.tone(g), drop: dropTo(g) };
+    });
+    var raw = this.items.filter(function (it) { return it.id === s.id; })[0] || this.items[this.items.length - 1];
+    var cur = decorate(raw), st = raw.st;
+    var move = function (patch, what, msg) { return function () { Object.assign(raw, patch); note(raw, what); setS({ toast: msg, ok: true, ask: '', tick: (s.tick || 0) + 1 }); }; };
+    var ask = s.ask || '';
+    var open = !raw.cancelled && st < 2;
+    if (!open) ask = '';
+    var lastNote = function (what) { var l = raw.log.filter(function (x) { return x.what === what; }); return l.length ? l[l.length - 1].note : ''; };
+    var nextTitle = raw.cancelled ? 'This initiative was cancelled' : raw.hold ? 'On Hold' : ['Next: Start Initiative', 'Next: Mark as Implemented', 'Implemented'][st];
+    var nextText = raw.cancelled ? (lastNote('Cancelled') || 'It stays here for the record.') : raw.hold ? (lastNote('Put on Hold') || 'Work is paused.') : ['Start it when work begins. The status becomes In Progress and today is recorded as the start date.', 'Mark it once the change is live on the floor. Today is recorded as the completion date.', 'Completed on ' + raw.done + '. Nothing more to do.'][st];
+    var steps = [['Opportunity', 'Identify'], ['In Progress', 'Improve'], ['Implemented', 'Deliver']].map(function (g, i) {
+      return { n: i + 1, label: g[0], sub: g[1], cls: i < st || (st === 2 && !raw.cancelled) ? 'done' : (i === st ? (raw.cancelled ? 'now stopped' : (raw.hold ? 'now paused' : 'now')) : '') };
+    });
+    var choice = function (key, val, labels) {
+      return labels.map(function (l) { var on = val === l[0]; return { label: l[0], desc: l[1] || '', on: on, cls: on ? 'choice sel' : 'choice', pick: function () { var o = { toast: '' }; o[key] = l[0]; setS(o); } }; });
+    };
+    var chips = function (key, labels) {
+      var picked = s[key] || {};
+      return labels.map(function (label) {
+        var on = !!picked[label];
+        return { label: label, on: on, text: (on ? '\u2713 ' : '') + label, cls: on ? 'chip sel' : 'chip', style: on && key === 'dCat' ? 'background: ' + catTone[label][0] + '; border-color: ' + catTone[label][1] + '; color: ' + catTone[label][1] : '', toggle: function () { var o = Object.assign({}, picked); o[label] = !o[label]; var p = { toast: '' }; p[key] = o; setS(p); } };
+      });
+    };
+    var areas = chips('dAreas', ['Selection', 'Stocking']), catChips = chips('dCat', ['Safety', 'Quality', 'Delivery', 'Cost', 'Inventory', 'People']);
+    var directory = [['Avery Analyst', 'OpEx Analyst', 'avery.analyst'], ['Blake Supervisor', 'Operations Supervisor, Sample DC 1', 'blake.supervisor'], ['Casey Manager', 'Operations Manager, Sample DC 2', 'casey.manager'],
+      ['Devon Director', 'Director, DC Operations', 'devon.director'], ['Emery Engineer', 'Industrial Engineer', 'emery.engineer'], ['Harper Planner', 'Inventory Planner', 'harper.planner'],
+      ['Sample Analyst A', 'OpEx Analyst', 'sample.analyst.a'], ['Sample Analyst B', 'OpEx Analyst', 'sample.analyst.b'], ['Sample Analyst C', 'OpEx Analyst', 'sample.analyst.c'], ['Sample Manager A', 'Operations Manager, Sample DC 1', 'sample.manager.a']];
+    var dOwners = s.dOwners || [], ownQ = s.ownQ || '', oq = ownQ.trim().toLowerCase();
+    var matches = !oq ? [] : directory.filter(function (d) { return dOwners.indexOf(d[0]) < 0 && (d[0].toLowerCase().indexOf(oq) >= 0 || d[2].indexOf(oq) >= 0); }).slice(0, 5).map(function (d) {
+      return { name: d[0], sub: d[1] + ' · ' + d[2] + '@example.com', initials: d[0].split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2), add: function () { setS({ dOwners: dOwners.concat([d[0]]), ownQ: '', toast: '' }); } };
+    });
+    var readFiles = function (e) { var out = [], fl = (e && e.target && e.target.files) || []; for (var i = 0; i < fl.length; i++) { var f = fl[i], kb = f.size / 1024; out.push({ name: f.name, size: kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(kb)) + ' KB', kind: (f.type || '').indexOf('image/') === 0 ? 'Image' : (f.name.split('.').pop() || 'File').toUpperCase() }); } return out; };
+    var dFiles = s.dFiles || [];
+    var pickedS = s.dSite || {};
+    var siteChips = dcs.map(function (label) {
+      var on = !!pickedS[label];
+      return { on: on, text: (on ? '\u2713 ' : '') + label, cls: on ? 'chip sel' : 'chip', toggle: function () {
+        var o = {};
+        if (label === 'Network-wide') { if (!on) o[label] = true; }
+        else { dcs.forEach(function (d) { if (d !== 'Network-wide' && pickedS[d]) o[d] = true; }); if (on) delete o[label]; else o[label] = true; }
+        setS({ dSite: o, toast: '' });
+      } };
+    });
+    var dSites = dcs.filter(function (d) { return pickedS[d]; });
+    var dPri = s.dPri || 'Medium', dEff = s.dEff || 'Medium', step = s.step || 1;
+    var us = function (v) { var d = v ? v.split('-') : null; return d ? d[1] + '/' + d[2] + '/' + d[0] : ''; };
+    var vals = {
+      userName: userName, firstName: userName.split(' ')[0], initials: userName.split(' ').map(function (w) { return w[0]; }).join(''),
+      shellCls: s.collapsed ? 'shell collapsed' : 'shell', railOpen: s.collapsed ? 'false' : 'true', toggleLabel: s.collapsed ? 'Open the menu' : 'Close the menu', chevron: s.collapsed ? 'm14 9 3 3-3 3' : 'm16 15-3-3 3-3',
+      toggleRail: function () { setS({ collapsed: !s.collapsed }); },
+      isHome: view === 'home', isList: view === 'list', isNew: view === 'new', isDetail: view === 'detail',
+      navHome: view === 'home' ? 'active' : '', navList: view === 'list' || view === 'detail' ? 'active' : '',
+      goHome: nav({ view: 'home' }), goAll: nav({ view: 'list', fSt: 'All', need: '' }), goNew: nav({ view: 'new', step: 1 }),
+      oppCount: this.items.filter(function (it) { return self.stageOf(it) === 'Opportunity'; }).length,
+      hasToast: !!s.toast, toast: s.toast || '', toastCls: s.ok ? 'toast toast-success' : 'toast toast-error', clearToast: function () { setS({ toast: '' }); },
+      fDc: fDc, fDept: fDept, fPri: fPri, q: s.q || '', setFDc: ev('fDc'), setFDept: ev('fDept'), setFPri: ev('fPri'), fCat: fCat, setFCat: ev('fCat'), catNames: ['Safety', 'Quality', 'Delivery', 'Cost', 'Inventory', 'People'], setQ: ev('q'), dcs: dcs, deptNames: deptNames,
+      needs: [
+        { bg: '#fbe6e6', fg: '#a52a2a', label: 'Past target completion date', n: inDc.filter(needTest.late).length, icon: 'M8 2v4M16 2v4M3 10h18M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7M18 16v2l1.5 1.5M23 18a5 5 0 1 1-10 0 5 5 0 0 1 10 0z', go: nav({ view: 'list', need: 'late', fSt: 'All', fPri: 'All', fDept: 'All', fCat: 'All', q: '' }) },
+        { bg: '#ebe5fb', fg: '#5b3fb0', label: 'On hold initiatives', n: inDc.filter(function (it) { return self.stageOf(it) === 'On Hold'; }).length, icon: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM10 15V9M14 15V9', go: nav({ view: 'list', need: '', fSt: 'On Hold', fPri: 'All', fDept: 'All', fCat: 'All', q: '' }) },
+        { bg: '#fdf0cc', fg: '#8a5a00', label: 'Awaiting progress updates', n: inDc.filter(needTest.stale).length, icon: 'M7.9 20A9 9 0 1 0 4 16.1L2 22z', go: nav({ view: 'list', need: 'stale', fSt: 'All', fPri: 'All', fDept: 'All', fCat: 'All', q: '' }) },
+        { bg: '#dfe9ff', fg: '#1d4ed8', label: 'High-priority opportunities', n: inDc.filter(function (it) { return self.stageOf(it) === 'Opportunity' && it.pri === 'High'; }).length, icon: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7', go: nav({ view: 'list', need: '', fSt: 'Opportunity', fPri: 'High', fDept: 'All', fCat: 'All', q: '' }) }
+      ],
+      hasNeed: !!need, needLabel: need === 'late' ? 'past target completion date' : 'no update in the last 14 days', clearNeed: function () { setS({ need: '', toast: '' }); },
+      lanes: lanes, totalCount: this.items.length, totalInDc: tot, totalPct: tot ? '100.00%' : '0.00%',
+      newest: inDc.slice(0, 4).map(decorate), stageTabs: stageTabs, rows: rows, pagerText: (rows.length ? '1 to ' + rows.length : '0') + ' of ' + rows.length,
+      isBoard: isBoard, isTable: !isBoard, tablePressed: isBoard ? 'false' : 'true', boardPressed: isBoard ? 'true' : 'false', boardLanes: boardLanes,
+      showTable: function () { setS({ listView: 'table', toast: '' }); }, showBoard: function () { setS({ listView: 'board', toast: '' }); }, dragOver: function (e) { if (e && e.preventDefault) e.preventDefault(); },
+      cur: cur, steps: steps, nextTitle: nextTitle, nextText: nextText, hasNext: open, doLabel: raw.hold ? 'Resume Initiative' : (st === 0 ? 'Start Initiative' : 'Mark as Implemented'),
+      nextAct: raw.hold ? move({ hold: false }, 'Resumed', 'Initiative resumed. Status is now In Progress.') : (st === 0 ? move({ st: 1, start: TODAY }, 'Started', 'Initiative started. Status is now In Progress.') : move({ st: 2, done: TODAY }, 'Marked as Implemented', 'Marked as Implemented. Completion date recorded.')),
+      notAsk: !ask, isAsk: !!ask, canHold: open && !raw.hold && st === 1, canCancel: open,
+      holdIt: function () { setS({ ask: 'hold', askNote: '', toast: '' }); }, cancelIt: function () { setS({ ask: 'cancel', askNote: '', toast: '' }); },
+      askLabel: ask === 'cancel' ? 'Why is it being cancelled?' : 'What is holding it up?', askConfirmLabel: ask === 'cancel' ? 'Cancel Initiative' : 'Put on Hold',
+      askNote: s.askNote || '', setAskNote: ev('askNote'), askBack: function () { setS({ ask: '', toast: '' }); },
+      askConfirm: function () {
+        var text = (s.askNote || '').trim();
+        if (!text) return self.refuse(ask === 'cancel' ? 'Say why it is being cancelled first.' : 'Say what is holding it up first.');
+        if (ask === 'cancel') { raw.cancelled = true; note(raw, 'Cancelled', text); return setS({ ask: '', askNote: '', toast: 'Initiative cancelled.', ok: true }); }
+        raw.hold = true; note(raw, 'Put on Hold', text); setS({ ask: '', askNote: '', toast: 'Put on Hold.', ok: true });
+      },
+      activity: raw.log.map(function (x) { return { what: x.what, meta: x.d + ' ' + x.t + ' · ' + x.who, note: x.note, hasNote: !!x.note, cls: x.what === 'Put on Hold' || x.what === 'Cancelled' ? 'aim' : 'hit' }; })
+        .concat(open ? [{ what: 'Target completion', meta: raw.target || 'Not set', note: '', hasNote: false, cls: 'wait' }] : []),
+      canUpdate: !raw.cancelled, upd: s.upd || '', setUpd: ev('upd'),
+      addUpd: function () { var text = (s.upd || '').trim(); if (!text) return self.refuse('Write the update first.'); note(raw, 'Update', text); setS({ upd: '', toast: 'Update posted.', ok: true }); },
+      impShown: raw.imp || 'Not given', outShown: raw.out || 'Not given', 
+      details: [{ label: raw.sites.length > 1 ? 'Sites' : 'Site', value: cur.sitesFull }, { label: 'Department', value: cur.deptShown }, { label: raw.owners.length > 1 ? 'Owners' : 'Owner', value: raw.owners.join(', ') }, { label: 'Priority', value: raw.pri }, { label: 'Effort', value: raw.eff }, { label: 'Created by', value: raw.by }, { label: 'Target completion', value: raw.target || 'Not set' }],
+      siteChips: siteChips, dName: s.dName || '', dDate: s.dDate || '', dProb: s.dProb || '', dImp: s.dImp || '', dOut: s.dOut || '',
+      setDName: ev('dName'), setDDate: ev('dDate'), setDProb: ev('dProb'), setDImp: ev('dImp'), setDOut: ev('dOut'),
+      hasOwners: dOwners.length > 0, ownQ: ownQ, setOwnQ: ev('ownQ'), matches: matches, hasMatches: matches.length > 0, noMatches: !!oq && !matches.length,
+      ownerChips: dOwners.map(function (n) { return { name: n, removeLabel: 'Remove ' + n, remove: function () { setS({ dOwners: dOwners.filter(function (x) { return x !== n; }) }); } }; }),
+      pickFiles: function (e) { setS({ dFiles: dFiles.concat(readFiles(e)), toast: '' }); }, hasFiles: dFiles.length > 0,
+      files: dFiles.map(function (f, i) { return Object.assign({}, f, { remove: function () { setS({ dFiles: dFiles.filter(function (x, j) { return j !== i; }) }); } }); }),
+      att: raw.files, noAtt: !raw.files.length,
+      attachMore: function (e) { var add = readFiles(e); if (!add.length) return; raw.files = raw.files.concat(add); note(raw, add.length === 1 ? 'Attachment added' : add.length + ' attachments added', add.map(function (f) { return f.name; }).join(', ')); setS({ toast: 'Attachment added.', ok: true }); },
+      deptChoices: choice('dDept', s.dDept || '', deptNames.map(function (d) { return [d]; })), isProd: s.dDept === 'Production', areas: areas, catChips: catChips,
+      priChoices: choice('dPri', dPri, [['High', 'Needs attention now'], ['Medium', 'Planned improvement'], ['Low', 'Nice to have']]),
+      effChoices: choice('dEff', dEff, [['Low', 'Days of work'], ['Medium', 'Weeks of work'], ['High', 'Months of work']]),
+      isS1: step === 1, isS2: step === 2, isS3: step === 3, stepOf: step + ' of 3', stepAria: 'Step ' + step + ' of 3', stepLabel: 'Step ' + step,
+      stepTitle: ['About the initiative', 'Problem and plan', 'Expected impact'][step - 1], ringOff: String(100 - step / 3 * 100),
+      backLabel: step === 1 ? 'Cancel' : 'Back', nextLabel: step === 3 ? 'Create Initiative' : 'Next',
+      stepBack: function () { setS(step === 1 ? { view: 'home', toast: '' } : { step: step - 1, toast: '' }); },
+      stepNext: function () {
+        if (step === 1) {
+          if (!dSites.length || !s.dDept || !s.dName || !dOwners.length) return self.refuse('Fill in the fields marked * first: at least one site, department, name, at least one owner and category.');
+          if (s.dDept === 'Production' && !areas.some(function (a) { return a.on; })) return self.refuse('Pick at least one part of Production.');
+          if (!catChips.some(function (c) { return c.on; })) return self.refuse('Pick at least one category.');
+          return setS({ step: 2, toast: '' });
+        }
+        if (step === 2) { if (!s.dProb) return self.refuse('Tell us what problem we are solving first.'); return setS({ step: 3, toast: '' }); }
+        var id = self.nextId++;
+        self.items.unshift({ id: id, name: s.dName, sites: dSites.slice(), by: userName, on: TODAY, st: 0, owner: dOwners[0], owners: dOwners.slice(), files: dFiles.slice(), dept: s.dDept,
+          log: [{ d: TODAY, t: stamp(), who: userName, what: 'Created', note: '' }], areas: s.dDept === 'Production' ? areas.filter(function (a) { return a.on; }).map(function (a) { return a.label; }) : [],
+          pri: dPri, eff: dEff, desc: s.dProb, imp: s.dImp, out: s.dOut, target: us(s.dDate), start: '', done: '',
+          cats: catChips.filter(function (c) { return c.on; }).map(function (c) { return c.label; }) });
+        setS({ view: 'detail', id: id, dName: '', dSite: {}, dDept: '', dAreas: {}, dOwners: [], ownQ: '', dFiles: [], dPri: 'Medium', dEff: 'Medium', dDate: '', dProb: '', dImp: '', dOut: '', dCat: {}, step: 1, toast: 'Initiative created. Status is Opportunity.', ok: true });
+      },
+      review: [{ label: 'Sites', value: dSites.join(', ') }, { label: 'Department', value: (s.dDept || '') + (s.dDept === 'Production' ? ': ' + areas.filter(function (a) { return a.on; }).map(function (a) { return a.label; }).join(', ') : '') },
+        { label: 'Name', value: s.dName || '' }, { label: 'Owners', value: dOwners.join(', ') }, { label: 'Attachments', value: dFiles.length ? dFiles.length + ' file' + (dFiles.length > 1 ? 's' : '') : 'None' }, { label: 'Category', value: catChips.filter(function (c) { return c.on; }).map(function (c) { return c.label; }).join(', ') }, { label: 'Priority', value: dPri }, { label: 'Effort', value: dEff }, { label: 'Target completion', value: us(s.dDate) || 'Not set' }, { label: 'Problem', value: s.dProb || '' }],
+      saveDraft: function () { setS({ toast: 'Draft saved. Only you can see it until you create the initiative.', ok: true }); }
+    };
+    return vals;
+  }
+}
+</script>
+</body>
+</html>
