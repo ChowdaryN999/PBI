@@ -1,1 +1,1 @@
-if(greater(length(split(string(body('Select')), concat('"DC":"', trim(item()), '","Received":"'))), 1), first(split(last(split(string(body('Select')), concat('"DC":"', trim(item()), '","Received":"'))), '"')), '')
+concat('Roadshow status ', formatDateTime(convertFromUtc(utcNow(),'Central Standard Time'),'M/d/yyyy'), ' 8:00 AM: ', length(body('Missing_DCs')), ' of ', length(body('Select_1')), ' DCs not run')
