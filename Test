@@ -1,1 +1,1 @@
-convertTimeZone(item()?['receivedDateTime'],'UTC','Central Standard Time','h:mm tt')
+convertTimeZone(item()?['receivedDateTime'],'UTC','Central Standard Time','M/d/yyyy h:mm tt')
