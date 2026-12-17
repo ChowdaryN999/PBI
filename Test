@@ -1,1 +1,1 @@
-concat('subject:"COMPLETED ROADSHOW PROCESS" AND received>=', formatDateTime(convertFromUtc(utcNow(),'Central Standard Time'),'yyyy-MM-dd'))
+substring(first(split(item()?['subject'],' ')), sub(length(first(split(item()?['subject'],' '))),2), 2)
