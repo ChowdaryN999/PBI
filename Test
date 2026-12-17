@@ -1,1 +1,1 @@
-convertTimeZone(item()?['receivedDateTime'],'UTC','Central Standard Time','M/d/yyyy h:mm tt')
+if(greater(length(split(string(body('Select')), concat('"DC":"', trim(item()), '","Received":"'))), 1), first(split(last(split(string(body('Select')), concat('"DC":"', trim(item()), '","Received":"'))), '"')), '')
