@@ -1,1 +1,1 @@
-if(contains(string(body('Select')), concat('"DC":"', trim(item()), '"')), 'Ran', 'Missing')
+if(greater(length(split(string(body('Select')), concat('"DC":"', trim(item()), '","Received":"'))), 1), first(split(last(split(string(body('Select')), concat('"DC":"', trim(item()), '","Received":"'))), '"')), '')
