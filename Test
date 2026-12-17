@@ -1,1 +1,1 @@
-formatDateTime(convertFromUtc(item()?['receivedDateTime'],'Central Standard Time'),'h:mm tt')
+split(variables('DCList'),',')
