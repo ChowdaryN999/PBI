@@ -1,91 +1,14 @@
-Continue profiling the AMPRA engineered labor standards
-configuration for DC 15.
+Please change the Report Catalog screens. Start from your latest version of report-catalog-screens.zip. Keep the design, colors and full-screen layout exactly as they are.
 
-Our objective is to understand how Infor determines the
-applicable product handling standard for a physical location.
+1. Remove "Viewing as Supervisor" from the header on every screen.
+2. Remove the dark "Demo: view as" button at the bottom right, and everything that depends on it. The Adoption screen should no longer show for anyone.
+3. In the header, where "Viewing as" was, add a drop-down labeled "Site". Options, in this order: All-Network, BV, CR, DT, HI, IN, JC, KC, LA, MA, NJ, OR, OTCHS, PA, SC, TN, UC, WITRON, WN, YK.
+4. All-Network is the default. Remember the person's choice in the browser, and handle it safely if browser storage is blocked.
+5. When All-Network is picked, show the reports exactly as they are today.
+6. When a site is picked, show only four placeholder dashboards with the site code in front, for example "DT Dashboard 1" to "DT Dashboard 4". Put one each in Safety, Quality, Delivery and People.
+7. The site choice applies to Browse, Quick access and search. My favorites keeps starred network reports, plus that site's own starred dashboards.
+8. What's New stays the same for every site.
+9. It is still sample data. Do not add a database, functions or any new packages.
 
-Do not build an application or calculate final engineered
-standard hours yet.
-
-Scope:
-- Warehouse 1
-- Selection handling type (S)
-- Active selection locations
-- Read-only queries
-
-1. Configuration profiling
-
-Profile APHND and APCUB by:
-- HNDT_ID
-- LCAT_ID
-- LDES_ID
-- Z_COORD
-- LOC_HGT
-- PROD_CUB
-- CONST_MULT
-- REACH_CONST
-- HND_DL
-- CATCH_WGT_TIM
-
-Show distinct values, distributions, nulls, zeros, minimums,
-maximums and representative records.
-
-2. Investigate ambiguous locations
-
-For the 1,170 overlapping locations:
-
-- Identify all candidate PHND_ID records.
-- Compare location ranges and range specificity.
-- Compare creation and modification dates.
-- Compare CONST_MULT and REACH_CONST.
-- Compare all APCUB coefficients and thresholds.
-- Determine how many overlaps produce identical standards.
-- Determine how many produce different standards.
-- Separate wildcard and location-specific configurations.
-
-Do not assume the highest PHND_ID is correct.
-Keep unresolved matches explicitly flagged.
-
-3. Investigate unmatched locations
-
-For all 16 unmatched locations, identify which matching
-condition prevents a valid configuration from being found.
-
-4. Validate threshold logic
-
-Independently investigate:
-- APHND.Z_COORD
-- APCUB.LOC_HGT
-- APCUB.PROD_CUB
-
-Test exact match, lower-bound and upper-bound interpretations.
-
-Do not treat maximum coverage as proof of the WMS rule.
-
-5. Investigate downstream calculations
-
-Inspect APRDD, ASELD and AASSG for populated fields that
-could validate the selected handling coefficients.
-
-Determine whether the approved handling standards are
-persisted, precomputed or calculated during execution.
-
-Identify available database views and documented program
-dependencies related to APHND and APCUB.
-
-6. Documentation
-
-Save the findings in:
-references/engineering/AMPRA_Profiling.md
-
-Separate findings into:
-- Confirmed database facts
-- Observed relationships
-- Hypotheses
-- Unresolved business rules
-- Questions for industrial engineering
-
-Document the SQL used and the grain of each result.
-
-Stop after completing this profiling phase and provide
-a concise summary. Do not proceed to application development.
+Check every screen at 1024x768, 1366x768 and 1920x945, and confirm nothing in the header overlaps.
+Then give me the full report-catalog-screens.zip with the same file paths, and list the files that changed. Do not give me any commands to run.
