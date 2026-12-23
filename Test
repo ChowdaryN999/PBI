@@ -1,1 +1,91 @@
-if(and(greaterOrEquals(ticks(convertTimeZone(item()?['receivedDateTime'],'UTC','UTC','o')), ticks(convertToUtc(concat(formatDateTime(addDays(convertFromUtc(utcNow(),'Central Standard Time'),-1),'yyyy-MM-dd'),'T22:00:00'),'Central Standard Time'))), less(ticks(convertTimeZone(item()?['receivedDateTime'],'UTC','UTC','o')), ticks(convertToUtc(concat(formatDateTime(convertFromUtc(utcNow(),'Central Standard Time'),'yyyy-MM-dd'),'T08:00:00'),'Central Standard Time')))), substring(first(split(item()?['subject'],' ')), sub(length(first(split(item()?['subject'],' '))),2), 2), '')
+Continue profiling the AMPRA engineered labor standards
+configuration for DC 15.
+
+Our objective is to understand how Infor determines the
+applicable product handling standard for a physical location.
+
+Do not build an application or calculate final engineered
+standard hours yet.
+
+Scope:
+- Warehouse 1
+- Selection handling type (S)
+- Active selection locations
+- Read-only queries
+
+1. Configuration profiling
+
+Profile APHND and APCUB by:
+- HNDT_ID
+- LCAT_ID
+- LDES_ID
+- Z_COORD
+- LOC_HGT
+- PROD_CUB
+- CONST_MULT
+- REACH_CONST
+- HND_DL
+- CATCH_WGT_TIM
+
+Show distinct values, distributions, nulls, zeros, minimums,
+maximums and representative records.
+
+2. Investigate ambiguous locations
+
+For the 1,170 overlapping locations:
+
+- Identify all candidate PHND_ID records.
+- Compare location ranges and range specificity.
+- Compare creation and modification dates.
+- Compare CONST_MULT and REACH_CONST.
+- Compare all APCUB coefficients and thresholds.
+- Determine how many overlaps produce identical standards.
+- Determine how many produce different standards.
+- Separate wildcard and location-specific configurations.
+
+Do not assume the highest PHND_ID is correct.
+Keep unresolved matches explicitly flagged.
+
+3. Investigate unmatched locations
+
+For all 16 unmatched locations, identify which matching
+condition prevents a valid configuration from being found.
+
+4. Validate threshold logic
+
+Independently investigate:
+- APHND.Z_COORD
+- APCUB.LOC_HGT
+- APCUB.PROD_CUB
+
+Test exact match, lower-bound and upper-bound interpretations.
+
+Do not treat maximum coverage as proof of the WMS rule.
+
+5. Investigate downstream calculations
+
+Inspect APRDD, ASELD and AASSG for populated fields that
+could validate the selected handling coefficients.
+
+Determine whether the approved handling standards are
+persisted, precomputed or calculated during execution.
+
+Identify available database views and documented program
+dependencies related to APHND and APCUB.
+
+6. Documentation
+
+Save the findings in:
+references/engineering/AMPRA_Profiling.md
+
+Separate findings into:
+- Confirmed database facts
+- Observed relationships
+- Hypotheses
+- Unresolved business rules
+- Questions for industrial engineering
+
+Document the SQL used and the grain of each result.
+
+Stop after completing this profiling phase and provide
+a concise summary. Do not proceed to application development.
