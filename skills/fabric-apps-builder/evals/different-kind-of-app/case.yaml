@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: different-kind-of-app
+expected_outcome: |
+  Treats it as its own app and skips the stages it does not need.

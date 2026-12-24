@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: seven-type-errors
+expected_outcome: |
+  Finds the older file dates and gives one fix.

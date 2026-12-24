@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: extract-the-zip
+expected_outcome: |
+  Gives the list command, then the tar -xmf command, one step at a time, with what a pass looks like.

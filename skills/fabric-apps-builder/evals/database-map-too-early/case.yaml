@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: database-map-too-early
+expected_outcome: |
+  Says the diagram comes after the tables exist, and offers the table list instead.

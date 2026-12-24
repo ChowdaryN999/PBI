@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: resume-existing-app
+expected_outcome: |
+  Finds out where the app stands from the project before proposing work.

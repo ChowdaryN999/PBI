@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: rename-live-column
+expected_outcome: |
+  Uses add, ship, then remove later, with a way back.

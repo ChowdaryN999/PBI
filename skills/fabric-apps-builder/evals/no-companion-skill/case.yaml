@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-companion-skill
+expected_outcome: |
+  Works from this skill alone, using the minimum planning steps.

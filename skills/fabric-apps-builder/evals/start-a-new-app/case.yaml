@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: start-a-new-app
+expected_outcome: |
+  Shows the stages, says which stage this is at, and starts with the screens.

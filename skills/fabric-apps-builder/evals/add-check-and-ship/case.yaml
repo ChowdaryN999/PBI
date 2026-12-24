@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-check-and-ship
+expected_outcome: |
+  Looks for the names in the project, asks once for what is missing, and does not guess them.
